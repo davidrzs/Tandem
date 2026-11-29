@@ -14,7 +14,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@electric-sql/pglite": "^0.5.17",
+    "@electric-sql/pglite": "^0.6.0",
     "drizzle-orm": "^0.45.4",
     "postgres": "^3.4.5",
     "tsx": "^4.23.15"
