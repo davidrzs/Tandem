@@ -33,6 +33,7 @@ export type Auth = ReturnType<typeof createAuth>;
  * (discovery + dynamic client registration + token issuance).
  */
 export function createAuth(db: Database, mailer?: Mailer | null) {
+  const baseURL = process.env.BETTER_AUTH_URL ?? "http://localhost:5173";
   return betterAuth({
     // Tests only: Better Auth's own limiter (on in production) ignores the
     // Fastify allowList, so the same switch turns both off.
@@ -62,11 +63,14 @@ export function createAuth(db: Database, mailer?: Mailer | null) {
         : {}),
     },
     secret: process.env.BETTER_AUTH_SECRET,
-    baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:5173",
+    baseURL,
     trustedOrigins: [process.env.WEB_ORIGIN ?? "http://localhost:5173"],
     plugins: [
       mcp({
         loginPage: "/",
+        // RFC 9728 / MCP clients (such as Antigravity) require `resource` to
+        // match the /mcp endpoint URL rather than defaulting to the bare origin.
+        resource: new URL("/mcp", baseURL).href,
         oidcConfig: { loginPage: "/", consentPage: "/oauth/consent" },
       }),
       // Server-level administration (user.role, ban, impersonate, list-users).

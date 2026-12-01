@@ -295,15 +295,21 @@ export async function buildHttpServer(
     handler: authHandler,
   });
 
-  // OAuth discovery — MUST be at the domain root for MCP clients to find it.
+  // OAuth discovery — MUST be at the domain root (and RFC 9728 resource-path
+  // variant) for MCP clients to find it.
   const discovery = oAuthDiscoveryMetadata(auth);
   const protectedResource = oAuthProtectedResourceMetadata(auth);
   app.get("/.well-known/oauth-authorization-server", async (req, reply) =>
     sendWebResponse(reply, await discovery(toWebRequest(req))),
   );
-  app.get("/.well-known/oauth-protected-resource", async (req, reply) =>
-    sendWebResponse(reply, await protectedResource(toWebRequest(req))),
-  );
+  for (const path of [
+    "/.well-known/oauth-protected-resource",
+    "/.well-known/oauth-protected-resource/mcp",
+  ]) {
+    app.get(path, async (req, reply) =>
+      sendWebResponse(reply, await protectedResource(toWebRequest(req))),
+    );
+  }
 
   // Data-free ping over a doc's live channel; only connections that already
   // passed onAuthenticate for the doc receive it, and they refetch through
@@ -432,6 +438,19 @@ export async function buildHttpServer(
     });
     await server.connect(transport);
     await transport.handleRequest(req.raw, reply.raw, req.body);
+  });
+
+  // Stateless Streamable HTTP: GET SSE streams and DELETE session teardown
+  // are unsupported; MCP spec requires 405 Method Not Allowed (not 404).
+  app.route({
+    method: ["GET", "DELETE"],
+    url: "/mcp",
+    handler: async (_req, reply) =>
+      reply.code(405).header("Allow", "POST").send({
+        jsonrpc: "2.0",
+        error: { code: -32000, message: "Method not allowed." },
+        id: null,
+      }),
   });
 
   // Readiness, not just liveness: a healthy report means the database

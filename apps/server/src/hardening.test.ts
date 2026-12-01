@@ -239,6 +239,23 @@ test("/mcp OAuth challenge uses the configured public HTTPS origin", async () =>
       response.headers["www-authenticate"],
       'Bearer resource_metadata="https://tandem.example/.well-known/oauth-protected-resource"',
     );
+
+    for (const metaPath of [
+      "/.well-known/oauth-protected-resource",
+      "/.well-known/oauth-protected-resource/mcp",
+    ]) {
+      const metaRes = await app.inject({ method: "GET", url: metaPath });
+      assert.equal(metaRes.statusCode, 200, metaPath);
+      const meta = metaRes.json();
+      assert.equal(meta.resource, "https://tandem.example/mcp", metaPath);
+      assert.deepEqual(meta.authorization_servers, ["https://tandem.example"], metaPath);
+    }
+
+    for (const method of ["GET", "DELETE"] as const) {
+      const res = await app.inject({ method, url: "/mcp" });
+      assert.equal(res.statusCode, 405, method);
+      assert.equal(res.headers.allow, "POST", method);
+    }
   } finally {
     await app.close();
     await db.$dispose();
