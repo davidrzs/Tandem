@@ -20,7 +20,7 @@
   "devDependencies": {
     "@biomejs/biome": "^2.6.8",
     "@playwright/test": "1.65.1",
-    "@types/node": "^22.10.2",
+    "@types/node": "^26.6.11",
     "playwright": "1.65.1",
     "turbo": "^2.11.13",
     "typescript": "^5.7.2"
