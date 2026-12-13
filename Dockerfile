@@ -2,7 +2,7 @@
 # Hocuspocus (/collab), the MCP endpoint (/mcp), and the built web SPA.
 # The server and its workspace packages are TypeScript run via tsx (a runtime
 # dependency of @tandem/server and @tandem/db); there is no JS build step.
-FROM node:22.23-bookworm-slim AS base
+FROM node:22.24-bookworm-slim AS base
 # Corepack runs the pnpm version pinned in package.json's packageManager.
 ENV COREPACK_ENABLE_DOWNLOAD_PROMPT=0
 RUN corepack enable
@@ -25,7 +25,7 @@ RUN pnpm --filter @tandem/web build
 # --legacy: the non-legacy deploy requires injectWorkspacePackages globally.
 RUN pnpm --filter @tandem/server deploy --prod --legacy /out/server
 
-FROM node:22.23-bookworm-slim AS runtime
+FROM node:22.24-bookworm-slim AS runtime
 ENV NODE_ENV=production
 ENV PORT=3001
 WORKDIR /app/apps/server
