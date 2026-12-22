@@ -52,6 +52,8 @@ try {
   });
   await page.reload();
   await page.waitForSelector(".doc-body");
+  await page.getByTitle("Document actions").click();
+  await page.getByRole("menuitem", { name: "Page type" }).click();
   await page.getByRole("button", { name: "Page type: none" }).click();
   await page.getByRole("menuitem", { name: "Person" }).click();
   await page.locator(".props-summary[aria-expanded=true]").waitFor();

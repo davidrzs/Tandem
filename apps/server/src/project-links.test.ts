@@ -58,13 +58,17 @@ test("1-click project link creates real account, isolates private projects via R
     const member = created.json().member;
     assert.equal(member.name, "Prof. Müller");
     assert.equal(member.role, "read_write");
-    assert.ok(member.joinUrl?.includes("/api/join/"), "returns a 1-click join URL");
+    assert.ok(member.joinUrl?.includes("/join#"), "returns a 1-click join URL");
 
-    // 4. Prof. Müller clicks the link -> 302 redirect to /c/:id + real Better Auth session cookie.
-    const joinPath = new URL(member.joinUrl).pathname;
-    const joinRes = await app.inject({ method: "GET", url: joinPath });
-    assert.equal(joinRes.statusCode, 302, joinRes.body);
-    assert.equal(joinRes.headers.location, `/c/${sharedCol.id}`);
+    // 4. Prof. Müller clicks the link -> project destination to /c/:id + real Better Auth session cookie.
+    const token = new URL(member.joinUrl).hash.slice(1);
+    const join = (value: string) => app.inject({ method: "POST", url: "/api/join", payload: { token: value } });
+    assert.equal((await join(token.split(".")[0]!)).statusCode, 404);
+    assert.equal((await join(token.slice(0, -1) + (token.endsWith("a") ? "b" : "a"))).statusCode, 404);
+    const joinRes = await join(token);
+    assert.equal(joinRes.statusCode, 200, joinRes.body);
+    assert.equal(joinRes.json().collectionId, sharedCol.id);
+    assert.equal(joinRes.headers["cache-control"], "no-store");
     const guestCookie = cookieHeader(joinRes);
     assert.ok(guestCookie.length > 0, "mints a real session cookie");
 
@@ -93,6 +97,15 @@ test("1-click project link creates real account, isolates private projects via R
       assert.equal(mine.statusCode, 200, mine.body);
       const workspace = mine.json().result.data.find((ws: { id: string }) => ws.id === sharedCol.workspaceId);
       assert.equal(workspace.canCreateProject, allowed);
+    }
+    for (const path of ["workspaces.members", "groups.list"]) {
+      const result = await app.inject({
+        method: "GET",
+        url: "/trpc/" + path + "?input=" + encodeURIComponent(JSON.stringify({ workspaceId: sharedCol.workspaceId })),
+        headers: { cookie: guestCookie },
+      });
+      assert.equal(result.statusCode, 200, result.body);
+      assert.deepEqual(result.json().result.data, []);
     }
     const denied = await app.inject({
       method: "POST",
@@ -129,7 +142,7 @@ test("1-click project link creates real account, isolates private projects via R
     });
     assert.equal(del.statusCode, 200);
 
-    const afterRevoke = await app.inject({ method: "GET", url: joinPath });
+    const afterRevoke = await join(token);
     assert.equal(afterRevoke.statusCode, 404, "revoked link stops working immediately");
 
     const sessAfter = await app.inject({

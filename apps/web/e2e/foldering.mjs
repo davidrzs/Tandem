@@ -23,7 +23,7 @@ try {
   const parentPath = new URL(page.url()).pathname;
   const parentRow = page.locator(".doc-row", { hasText: "Parent Doc" });
   await parentRow.hover();
-  await parentRow.locator('.row-action[title="New sub-document"]').click();
+  await parentRow.locator('.row-action[title="New subpage"]').click();
   await page.waitForURL((u) => u.pathname !== parentPath && u.pathname.startsWith("/d/"));
   await page.waitForSelector(".doc-body");
   await page.fill(".title-input[contenteditable=true]", "Child Doc");

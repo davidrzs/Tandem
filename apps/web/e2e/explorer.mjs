@@ -34,7 +34,7 @@ async function expectWidth(lo, hi, msg) {
 try {
   await signUp(page, "Explorer User");
   const resizer = page.locator(".sidebar-resizer");
-  await expectWidth(247, 249, "the sidebar starts at 248px");
+  await expectWidth(287, 289, "the sidebar starts at 288px");
 
   const box = await resizer.boundingBox();
   const x = box.x + box.width / 2;
@@ -44,7 +44,7 @@ try {
   await page.mouse.move(x + 60, y, { steps: 5 });
   await page.mouse.move(x + 120, y, { steps: 5 });
   await page.mouse.up();
-  const dragged = await expectWidth(366, 370, "dragging the separator 120px right widens the sidebar");
+  const dragged = await expectWidth(406, 410, "dragging the separator 120px right widens the sidebar");
 
   await page.reload();
   await page.waitForSelector(".sidebar");
@@ -77,10 +77,10 @@ try {
 
   const rbox = await resizer.boundingBox();
   await page.mouse.dblclick(rbox.x + rbox.width / 2, y);
-  await expectWidth(247, 249, "double-clicking the separator resets the sidebar to 248px");
+  await expectWidth(287, 289, "double-clicking the separator resets the sidebar to 288px");
   await page.reload();
   await page.waitForSelector(".sidebar");
-  await expectWidth(247, 249, "the reset width is persisted");
+  await expectWidth(287, 289, "the reset width is persisted");
 
   const c = `Explorer ${Date.now()}`;
   await createCollection(page, c);
@@ -99,7 +99,7 @@ try {
   const idleGap = await titleGap();
   assert(Math.abs(idleGap) <= 12, `an idle row reserves no width for its actions (gap ${idleGap})`);
   await short.hover();
-  await short.locator('.row-action[title="New sub-document"]').waitFor({ state: "visible" });
+  await short.locator('.row-action[title="New subpage"]').waitFor({ state: "visible" });
   const hoverGap = await titleGap();
   assert(Math.abs(hoverGap) <= 12, `hovered actions overlay the title instead of shrinking it (gap ${hoverGap})`);
 
@@ -121,7 +121,7 @@ try {
 
   const before = new URL(page.url()).pathname;
   await short.hover();
-  await short.locator('.row-action[title="New sub-document"]').click();
+  await short.locator('.row-action[title="New subpage"]').click();
   await page.waitForURL((url) => url.pathname !== before && url.pathname.startsWith("/d/"));
   await page.waitForSelector(".doc-body");
   await page.fill(".title-input[contenteditable=true]", "Nested");
@@ -246,7 +246,7 @@ try {
   await research.waitFor();
   assert((await page.locator(".sub-pages").count()) === 0, "a document without children shows no Pages section");
   await research.hover();
-  await research.locator('.row-action[title="New sub-document"]').click();
+  await research.locator('.row-action[title="New subpage"]').click();
   await page.waitForURL((url) => url.href !== parentUrl && url.pathname.startsWith("/d/"));
   const findingsUrl = page.url();
   await page.waitForSelector(".doc-body");
@@ -254,7 +254,7 @@ try {
   const findings = page.locator(".doc-row", { hasText: "Findings" });
   await findings.waitFor();
   await findings.hover();
-  await findings.locator('.row-action[title="New sub-document"]').click();
+  await findings.locator('.row-action[title="New subpage"]').click();
   await page.waitForURL((url) => url.href !== findingsUrl && url.pathname.startsWith("/d/"));
   await page.waitForSelector(".doc-body");
   await page.fill(".title-input[contenteditable=true]", "Evidence");
@@ -262,6 +262,7 @@ try {
 
   await page.goto(parentUrl);
   const pages = page.locator(".sub-pages");
+  await pages.getByRole("button", { name: "Details" }).click();
   const table = pages.locator(".outline-table");
   const count = () => pages.locator(".outline-count").textContent();
   const rowNames = () => table.locator("tbody .outline-link").allTextContents();
@@ -298,7 +299,7 @@ try {
   await page.waitForURL(findingsUrl);
 
   await page.goto(parentUrl);
-  await pages.getByRole("button", { name: "New page" }).click();
+  await pages.getByRole("button", { name: "New subpage" }).click();
   await page.waitForURL((url) => url.href !== parentUrl && url.href !== findingsUrl && url.pathname.startsWith("/d/"));
   await page.waitForSelector(".doc-body");
   await page.fill(".title-input[contenteditable=true]", "Fresh page");
@@ -308,6 +309,7 @@ try {
   const researchLevel = Number(await research.getAttribute("aria-level"));
   assert(Number(freshLevel) === researchLevel + 1, `"New page" files the page under its parent in the sidebar (level ${freshLevel})`);
   await page.goto(parentUrl);
+  await pages.getByRole("button", { name: "Details" }).click();
   await table.getByRole("link", { name: "Fresh page" }).waitFor();
   assert((await count()) === "3 pages", "the new page joins the Contents count");
   assert(
@@ -332,10 +334,10 @@ try {
     await page.waitForURL((url) => url.pathname.startsWith("/c/"));
     const heading = await page.locator(".collection-page h1").textContent();
     assert(heading === c, `${msg} (heading ${JSON.stringify(heading)})`);
-    const contents = page.locator(".collection-page .outline-table");
+    const contents = page.locator(".collection-page .sub-pages-list");
     await contents.getByRole("link", { name: "Research" }).waitFor();
     assert((await contents.getByRole("link", { name: "Findings" }).count()) === 0, "the collection table starts with nested rows folded");
-    await page.locator(".collection-page .outline-bar").getByRole("button", { name: "New document" }).waitFor();
+    await page.locator(".collection-page .project-pages-head").getByRole("button", { name: "New page" }).waitFor();
   };
   await page.locator(".breadcrumbs .crumb-collection").click();
   await onCollectionPage("the collection crumb opens the collection page");
@@ -374,12 +376,14 @@ try {
   await openCollectionPage(collectionRow);
   await onCollectionPage("the collection menu opens the collection page from another collection");
   const collectionPage = page.locator(".collection-page");
+  await collectionPage.getByRole("button", { name: "Details" }).click();
   const pageFilter = collectionPage.getByRole("searchbox", { name: "Filter pages" });
   await pageFilter.fill("zzz");
   await collectionPage.getByText("No pages match").waitFor();
   await openCollectionPage(otherRow);
   await collectionPage.locator("h1", { hasText: other }).waitFor();
   await collectionPage.getByRole("link", { name: "Elsewhere" }).waitFor({ timeout: 3000 });
+  await collectionPage.getByRole("button", { name: "Details" }).click();
   assert((await pageFilter.inputValue()) === "", "another collection's page opens with an empty filter");
 
   if (errors.length) throw new Error(`page errors: ${errors.join(" | ")}`);

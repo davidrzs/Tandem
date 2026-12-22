@@ -79,6 +79,10 @@ export function createHocuspocus(
       if (!session) throw new Error("Unauthorized");
       // Read-only collaborators connect read-only (RLS also blocks persistence).
       if (!(await canWrite(session.user.id, documentName))) {
+        // A cached Y.Doc skips onLoadDocument, so authorize every reader here.
+        if (!(await servicesFor(session.user.id).documents.getMeta(documentName))) {
+          throw new Error("Document unavailable");
+        }
         connectionConfig.readOnly = true;
       }
       return { userId: session.user.id, userName: session.user.name };

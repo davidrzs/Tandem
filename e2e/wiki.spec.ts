@@ -117,17 +117,17 @@ async function dragNest(page: Page, sourceText: string, targetText: string, leve
 }
 
 async function createCollection(page: Page, name: string) {
-  await page.getByTitle("New collection").click();
-  const dialog = page.getByRole("dialog", { name: "New collection" });
+  await page.getByTitle("New project").click();
+  const dialog = page.getByRole("dialog", { name: "New project" });
   await dialog.locator("input").fill(name);
-  await dialog.getByRole("button", { name: "Create collection" }).click();
-  await expect(page.getByRole("button", { name: new RegExp(name) })).toBeVisible();
+  await dialog.getByRole("button", { name: "Create project" }).click();
+  await expect(page.locator(".collection-name").filter({ hasText: name })).toBeVisible();
 }
 
 test.describe.serial("wiki journey", () => {
   test("sign up, write, blame, tasks, search, archive", async ({ page }) => {
     await signUp(page, "Alice Wonder", "alice@example.com");
-    await expect(page.getByRole("heading", { name: "Hi Alice" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Alice Wonder workspace" })).toBeVisible();
 
     // As the first user Alice is the server admin: the Admin console opens and
     // shows the server-administration surface.
@@ -139,10 +139,10 @@ test.describe.serial("wiki journey", () => {
 
     // --- create a collection and a document ---
     await createCollection(page, "Handbook");
-    await page.getByRole("button", { name: /Handbook/ }).click();
+    await page.locator(".collection-name").filter({ hasText: "Handbook" }).click();
     // Row actions only appear on hover.
     await page.locator(".collection-row", { hasText: "Handbook" }).hover();
-    await page.getByTitle("New document").first().click();
+    await page.getByTitle("New page").first().click();
     await expect(page).toHaveURL(/\/d\//);
 
     // --- title + body over the live collab channel ---
@@ -186,19 +186,13 @@ test.describe.serial("wiki journey", () => {
     await page.getByRole("button", { name: "History", exact: true }).click();
     await expect(page.locator(".blame-span")).toHaveCount(0);
 
-    // --- the assigned task shows up on my start page ---
     await page.getByRole("link", { name: "Home" }).click();
-    await expect(page.getByText("1 item needs your attention.")).toBeVisible();
-    await expect(page.getByText("@alice review the handbook")).toBeVisible();
-    // The task itself deep-links back to its exact text and selects it.
-    await page.getByRole("link", { name: "@alice review the handbook" }).click();
-    await expect(page).toHaveURL(/\/d\/.*\?task=/);
-    await expect
-      .poll(() => page.evaluate(() => window.getSelection()?.toString() ?? ""))
-      .toContain("@alice review the handbook");
+    await expect(page.locator(".project-card-title")).toHaveText("Handbook");
+    await expect(page.locator(".recent-row-title")).toHaveText("Onboarding");
+    await expect(page.getByText("@alice review the handbook")).toHaveCount(0);
 
     // --- search finds the document by body text ---
-    await page.getByRole("button", { name: "Search ⌘K", exact: true }).click();
+    await page.locator(".sidebar").getByRole("button", { name: "Search ⌘K", exact: true }).click();
     await page.getByPlaceholder("Search documents…").fill("team wiki");
     await expect(page.locator(".search-hit")).toContainText(["Onboarding"]);
     await page.keyboard.press("Enter");
@@ -209,10 +203,9 @@ test.describe.serial("wiki journey", () => {
     await docRow.hover();
     await docRow.getByTitle("More actions").click();
     await page.getByRole("menuitem", { name: "Archive" }).click();
-    await expect(page.getByRole("heading", { name: "Hi Alice" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Alice Wonder workspace" })).toBeVisible();
     await expect(page.locator(".doc-row", { hasText: "Onboarding" })).toHaveCount(0);
-    // Archived tasks leave the start page.
-    await expect(page.getByText("No open tasks are assigned to you.")).toBeVisible();
+    await expect(page.locator(".recent-row-title")).toHaveCount(0);
 
     await page.getByRole("button", { name: /Archived \(1\)/ }).click();
     await page.locator(".archived-title", { hasText: "Onboarding" }).click();
@@ -231,15 +224,13 @@ test.describe.serial("wiki journey", () => {
       })
       .toEqual([true]);
     await page.getByRole("link", { name: "Home" }).click();
-    await expect(page.getByText("No open tasks are assigned to you.")).toBeVisible();
-    await page.getByRole("button", { name: "Show 1 completed" }).click();
-    await expect(page.getByText("@alice review the handbook")).toBeVisible();
+    await expect(page.locator(".project-card-title")).toHaveText("Handbook");
   });
 
   test("a second account sees none of it", async ({ page }) => {
     await signUp(page, "Bob Builder", "bob@example.com");
-    await expect(page.getByRole("heading", { name: "Hi Bob" })).toBeVisible();
-    await expect(page.getByText("No collections yet — create one.")).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Bob Builder workspace" })).toBeVisible();
+    await expect(page.getByText("Create your first project")).toBeVisible();
 
     // Bob is a regular member: no admin surface.
     await page.locator(".ws-button").click();
@@ -248,7 +239,7 @@ test.describe.serial("wiki journey", () => {
     await page.keyboard.press("Escape");
 
     // Search across the tenant finds nothing of Alice's.
-    await page.getByRole("button", { name: "Search ⌘K", exact: true }).click();
+    await page.locator(".sidebar").getByRole("button", { name: "Search ⌘K", exact: true }).click();
     await page.getByPlaceholder("Search documents…").fill("team wiki");
     await expect(page.getByText(/Nothing matches that search/)).toBeVisible();
     await page.keyboard.press("Escape");
@@ -287,9 +278,9 @@ test("two users: invite, presence, second-author blame, read-only", async ({ bro
   const carol = await carolCtx.newPage();
   await signUp(carol, "Carol Chen", "carol@example.com");
   await createCollection(carol, "Research");
-  await carol.getByRole("button", { name: /Research/ }).click();
+  await carol.locator(".collection-name").filter({ hasText: "Research" }).click();
   await carol.locator(".collection-row", { hasText: "Research" }).hover();
-  await carol.getByTitle("New document").first().click();
+  await carol.getByTitle("New page").first().click();
   await carol.locator(".title-input[contenteditable=true]").fill("Paper draft");
   await carol.locator(".doc-body").click();
   await carol.keyboard.type("Carol wrote the abstract.");
@@ -306,7 +297,7 @@ test("two users: invite, presence, second-author blame, read-only", async ({ bro
   const dave = await daveCtx.newPage();
   await signUp(dave, "Dave Diaz", "dave@example.com");
   await dave.goto(inviteLink);
-  await expect(dave.getByRole("button", { name: /Research/ })).toBeVisible();
+  await expect(dave.locator(".collection-name").filter({ hasText: "Research" })).toBeVisible();
 
   // --- Dave opens the same doc; both see presence; Dave's text is his ---
   const docUrl = carol.url();
@@ -336,6 +327,7 @@ test("two users: invite, presence, second-author blame, read-only", async ({ bro
   await researchRow.hover();
   await researchRow.getByTitle("More actions").click();
   await carol.getByRole("menuitem", { name: "Share & access" }).click();
+  await carol.getByText("Workspace and group access").click();
   await carol.locator(".field select").selectOption("read");
   await carol.locator(".modal-close").click();
 
@@ -375,6 +367,7 @@ test("two users: invite, presence, second-author blame, read-only", async ({ bro
   await researchRow.hover();
   await researchRow.getByTitle("More actions").click();
   await carol.getByRole("menuitem", { name: "Share & access" }).click();
+  await carol.getByText("Workspace and group access").click();
   await carol.locator(".grant-add select").first().selectOption({ label: "Editors (group)" });
   await carol.locator(".grant-add select").nth(1).selectOption("read_write");
   await carol.getByRole("button", { name: "Grant" }).click();
@@ -396,12 +389,12 @@ test("two users: invite, presence, second-author blame, read-only", async ({ bro
 test("drag and drop nests a document under another", async ({ page }) => {
   await signUp(page, "Erin Ess", "erin@example.com");
   await createCollection(page, "DnD");
-  await page.getByRole("button", { name: /DnD/ }).click();
+  await page.locator(".collection-name").filter({ hasText: "DnD" }).click();
   const row = page.locator(".collection-row", { hasText: "DnD" });
   for (const title of ["First", "Second"]) {
     const before = page.url();
     await row.hover();
-    await page.getByTitle("New document").first().click();
+    await page.getByTitle("New page").first().click();
     // Wait for the new doc's editor — filling early would rename the old one.
     await expect(page).not.toHaveURL(before);
     await page.locator(".title-input[contenteditable=true]").fill(title);
@@ -425,7 +418,7 @@ test("undo: archive and drag-move are reversible from the toast", async ({ page 
   for (const title of ["Keep", "Mover"]) {
     const before = page.url();
     await row.hover();
-    await page.getByTitle("New document").first().click();
+    await page.getByTitle("New page").first().click();
     await expect(page).not.toHaveURL(before);
     await page.locator(".title-input[contenteditable=true]").fill(title);
     await expect(page.locator(".doc-row", { hasText: title })).toBeVisible();
@@ -450,12 +443,12 @@ test("undo: archive and drag-move are reversible from the toast", async ({ page 
 test("trash: delete with undo, restore from trash, delete forever", async ({ page }) => {
   await signUp(page, "Tess Trash", "tess@example.com");
   await createCollection(page, "Bin");
-  await page.getByRole("button", { name: /Bin/ }).first().click();
+  await page.locator(".collection-name").filter({ hasText: "Bin" }).first().click();
   const row = page.locator(".collection-row", { hasText: "Bin" });
   for (const title of ["Alpha", "Beta"]) {
     const before = page.url();
     await row.hover();
-    await page.getByTitle("New document").first().click();
+    await page.getByTitle("New page").first().click();
     await expect(page).not.toHaveURL(before);
     await page.locator(".title-input[contenteditable=true]").fill(title);
     await expect(page.locator(".doc-row", { hasText: title })).toBeVisible();
@@ -505,7 +498,7 @@ test("recents show current titles and drop documents that are gone", async ({ pa
   for (const title of ["Draft one", "Draft two"]) {
     const before = page.url();
     await row.hover();
-    await page.getByTitle("New document").first().click();
+    await page.getByTitle("New page").first().click();
     await expect(page).not.toHaveURL(before);
     await page.locator(".title-input[contenteditable=true]").fill(title);
     await expect(page.locator(".doc-row", { hasText: title })).toBeVisible();
@@ -515,7 +508,7 @@ test("recents show current titles and drop documents that are gone", async ({ pa
   const zeroState = page.locator(".search-hit");
   const openSearch = async () => {
     await page.keyboard.press("Escape");
-    await page.getByRole("button", { name: "Search ⌘K", exact: true }).click();
+    await page.locator(".sidebar").getByRole("button", { name: "Search ⌘K", exact: true }).click();
   };
 
   // An entry in the old stored format, with a stale title, resolves to the
@@ -573,7 +566,7 @@ test("shortcuts sheet opens with ? outside text fields", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(sheet).toHaveCount(0);
   // Typing "?" into a field doesn't open it.
-  await page.getByRole("button", { name: "Search ⌘K", exact: true }).click();
+  await page.locator(".sidebar").getByRole("button", { name: "Search ⌘K", exact: true }).click();
   await page.getByPlaceholder("Search documents…").fill("what?");
   await expect(sheet).toHaveCount(0);
 });
@@ -581,9 +574,9 @@ test("shortcuts sheet opens with ? outside text fields", async ({ page }) => {
 test("offline edits survive a reload and sync when back online", async ({ page, context }) => {
   await signUp(page, "Otto Offline", "otto@example.com");
   await createCollection(page, "Field");
-  await page.getByRole("button", { name: /Field/ }).click();
+  await page.locator(".collection-name").filter({ hasText: "Field" }).click();
   await page.locator(".collection-row", { hasText: "Field" }).hover();
-  await page.getByTitle("New document").first().click();
+  await page.getByTitle("New page").first().click();
   await page.locator(".title-input[contenteditable=true]").fill("Notes");
   const docUrl = page.url();
   // y-indexeddb stores one record per update (one per keystroke here). "Live"
@@ -647,9 +640,9 @@ test("offline edits survive a reload and sync when back online", async ({ page, 
 test("comments: select text, discuss, reply, resolve", async ({ page }) => {
   await signUp(page, "Grace Hopper", "grace@example.com");
   await createCollection(page, "Reviews");
-  await page.getByRole("button", { name: /Reviews/ }).click();
+  await page.locator(".collection-name").filter({ hasText: "Reviews" }).click();
   await page.locator(".collection-row", { hasText: "Reviews" }).hover();
-  await page.getByTitle("New document").first().click();
+  await page.getByTitle("New page").first().click();
   await page.locator(".title-input[contenteditable=true]").fill("Draft");
   await page.locator(".doc-body").click();
   await page.keyboard.type("The methods section needs work.");
@@ -688,14 +681,14 @@ test("comments: select text, discuss, reply, resolve", async ({ page }) => {
 test("cross-references: @-link a page, rename and move survive, backlinks", async ({ page }) => {
   await signUp(page, "Hana Kim", "hana@example.com");
   await createCollection(page, "Wiki");
-  await page.getByRole("button", { name: /Wiki/ }).click();
+  await page.locator(".collection-name").filter({ hasText: "Wiki" }).click();
   const wikiRow = page.locator(".collection-row", { hasText: "Wiki" });
 
   // Two sibling documents.
   const mkDoc = async (title: string) => {
     const before = page.url();
     await wikiRow.hover();
-    await page.getByTitle("New document").first().click();
+    await page.getByTitle("New page").first().click();
     await expect(page).not.toHaveURL(before);
     // The editor is keyed by docId: wait for the NEW (empty) title input to
     // replace the old doc's before typing, or the fill renames the old doc.
@@ -790,6 +783,39 @@ function totp(secretBase32: string): string {
 
 // Handed from the admin-console test to the invite-signup test (one worker).
 let serverInviteLink = "";
+
+test("a project guest sees only the shared project and loses access on removal", async ({ page, browser }) => {
+  await signUp(page, "Project owner", "projects@example.com");
+  for (const name of ["Private notes", "Shared project"]) {
+    await page.getByTitle("New project").click();
+    await page.locator(".dialog-form input").fill(name);
+    await page.getByRole("button", { name: "Create project" }).click();
+    await expect(page.locator(".collection-row", { hasText: name })).toBeVisible();
+  }
+  const privateUrl = await page.locator(".project-card-title", { hasText: "Private notes" }).getAttribute("href");
+  const shared = page.locator(".collection-row", { hasText: "Shared project" });
+  await shared.hover();
+  await shared.getByTitle("More actions").click();
+  await page.getByRole("menuitem", { name: "Share & access" }).click();
+  await page.locator(".share-form input").first().fill("Guest");
+  await page.locator(".share-form button").click();
+  const link = await page.locator(".share-link-row input").inputValue();
+  const guest = await browser.newPage();
+  const requests: string[] = [];
+  guest.on("request", (request) => requests.push(request.url()));
+  await guest.goto(link);
+  await expect(guest.locator(".collection-page h1")).toHaveText("Shared project");
+  expect(requests.some((url) => url.includes(new URL(link).hash.slice(1)))).toBe(false);
+  await expect(guest.locator(".collection-row")).toHaveCount(1);
+  await expect(guest.getByTitle("New project")).toHaveCount(0);
+  await guest.goto(new URL(privateUrl!, page.url()).href);
+  await expect(guest.getByText(/does not exist, or you do not have access/)).toBeVisible();
+  await page.locator(".share-member-row button").last().click();
+  await expect(page.locator(".share-member-row")).toHaveCount(0);
+  await guest.goto(link);
+  await expect(guest.getByText(/Couldn’t open this invite/)).toBeVisible();
+  await guest.close();
+});
 
 test("admin console: registration policy, server invites, roles, audit", async ({ page }) => {
   await signIn(page, "alice@example.com");

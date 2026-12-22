@@ -24,8 +24,8 @@ try {
   await page.keyboard.press("Escape");
 
   // The imported collection + doc appear in the sidebar.
-  await page.getByText("Research", { exact: true }).click();
-  await page.getByText("Overview", { exact: true }).waitFor();
+  await page.locator(".sidebar").getByText("Research", { exact: true }).click();
+  await page.locator(".sidebar").getByText("Overview", { exact: true }).waitFor();
 
   // Export the workspace: the button downloads the zip and says it did.
   await page.getByRole("button", { name: "Settings" }).click();

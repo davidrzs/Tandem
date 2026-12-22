@@ -98,13 +98,15 @@ export function useCommentNavigation({
     if (!editor) return;
     const follow = ({ transaction }: { transaction: Transaction }) => {
       if (!transaction.getMeta("pointer")) return;
-      setActiveCommentId(commentAt(editor.state, editor.state.selection.from));
+      const id = commentAt(editor.state, editor.state.selection.from);
+      setActiveCommentId(id);
+      if (id && !inMargin()) setRail("comments");
     };
     editor.on("selectionUpdate", follow);
     return () => {
       editor.off("selectionUpdate", follow);
     };
-  }, [editor, setActiveCommentId]);
+  }, [editor, setActiveCommentId, inMargin, setRail]);
 
   const startComment = useCallback(() => {
     if (!editor) return;

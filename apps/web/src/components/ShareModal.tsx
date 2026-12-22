@@ -1,3 +1,5 @@
+import { friendlyError } from "../errors.js";
+import { trpc } from "../trpc.js";
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { CollectionInfo } from "../App.js";
 import { authorColor, authorKey } from "./colors.js";
@@ -134,7 +136,7 @@ export function ShareModal({
       if (!res.ok) throw new Error("Couldn't remove access");
       setMembers((prev) => prev.filter((m) => m.userId !== member.userId));
       if (lastLink?.name === member.name) setLastLink(null);
-      toast(`Removed ${member.name}`);
+      toast(`Removed direct access for ${member.name}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Couldn't remove access");
     }
@@ -149,8 +151,8 @@ export function ShareModal({
       ) : (
         <div className="share-body">
           <p className="share-intro">
-            Invite someone to <strong>this project only</strong>. They get a personal
-            1-click link — no password or sign-up needed, and your other projects stay private.
+            Invite a new guest to <strong>this project</strong> with a personal
+            link. Existing users sign in normally. Workspace and group permissions still apply.
           </p>
 
           <form className="share-form" onSubmit={handleAdd}>
@@ -210,14 +212,15 @@ export function ShareModal({
 
           {error && <div className="auth-error">{error}</div>}
 
+          <WorkspaceAccess collection={collection} />
           <div className="share-list-wrap">
-            <h3>People with access</h3>
+            <h3>Direct access</h3>
             {loading ? (
               <p className="modal-note">
                 <span className="shimmer">Loading…</span>
               </p>
             ) : members.length === 0 ? (
-              <p className="modal-note">Only workspace owners & admins can see this project so far.</p>
+              <p className="modal-note">No individual grants. Workspace and group permissions still apply.</p>
             ) : (
               <ul className="share-members">
                 {members.map((m) => (
@@ -271,5 +274,133 @@ export function ShareModal({
         </div>
       )}
     </Modal>
+  );
+}
+
+function WorkspaceAccess({ collection }: { collection: CollectionInfo }) {
+  const utils = trpc.useUtils();
+  const [error, setError] = useState<string | null>(null);
+
+  const permissions = trpc.collections.permissions.useQuery({ id: collection.id });
+  const groups = trpc.groups.list.useQuery({ workspaceId: collection.workspaceId });
+
+  const setDefaultRole = trpc.collections.setDefaultRole.useMutation();
+  const grant = trpc.collections.grant.useMutation();
+  const revoke = trpc.collections.revoke.useMutation();
+
+  const [principal, setPrincipal] = useState("");
+  const [role, setRole] = useState<"read" | "read_write">("read");
+
+  const run = async (fn: () => Promise<unknown>) => {
+    setError(null);
+    try {
+      await fn();
+      await Promise.all([
+        utils.collections.permissions.invalidate({ id: collection.id }),
+        utils.collections.list.invalidate(),
+      ]);
+    } catch (e) {
+      setError(friendlyError(e));
+    }
+  };
+
+  const principalName = (id: string): string => {
+    const g = (groups.data ?? []).find((g) => g.id === id);
+    return g ? `${g.name} (group)` : `${id} (group)`;
+  };
+
+  const grants = (permissions.data ?? []).filter((p) => p.principalType === "group");
+  return (
+    <details>
+      <summary>Workspace and group access</summary>
+      <label className="field">
+        <span>Workspace members (excluding guests)</span>
+        <select
+          value={collection.defaultRole}
+          onChange={(e) =>
+            void run(() =>
+              setDefaultRole.mutateAsync({
+                id: collection.id,
+                role: e.target.value as "none" | "read" | "read_write",
+              }),
+            )
+          }
+        >
+          <option value="read_write">Can edit</option>
+          <option value="read">Can view</option>
+          <option value="none">No access (invited people only)</option>
+        </select>
+      </label>
+
+      <h3>Group access</h3>
+      {permissions.isLoading && <p className="modal-note"><span className="shimmer">Loading…</span></p>}
+      {grants.length === 0 && !permissions.isLoading && (
+        <p className="modal-note">No explicit grants yet.</p>
+      )}
+      <ul className="grant-list">
+        {grants.map((p) => (
+          <li key={p.id}>
+            <span className="grant-who">
+              {principalName(p.principalId)}
+            </span>
+            <span className="grant-role">
+              {p.role === "read_write" ? "can edit" : "can view"}
+            </span>
+            <button type="button"
+              className="row-action"
+              title="Revoke" aria-label="Revoke"
+              onClick={() =>
+                void run(() =>
+                  revoke.mutateAsync({
+                    id: collection.id,
+                    principalType: p.principalType as "user" | "group",
+                    principalId: p.principalId,
+                  }),
+                )
+              }
+            >
+              <Icon name="close" size={14} />
+            </button>
+          </li>
+        ))}
+      </ul>
+
+      <div className="grant-add">
+        <select value={principal} onChange={(e) => setPrincipal(e.target.value)}>
+          <option value="">Add a group…</option>
+          {(groups.data ?? []).map((g) => (
+            <option key={g.id} value={`group:${g.id}`}>
+              {g.name} (group)
+            </option>
+          ))}
+        </select>
+        <select
+          value={role}
+          onChange={(e) => setRole(e.target.value as "read" | "read_write")}
+        >
+          <option value="read">Can view</option>
+          <option value="read_write">Can edit</option>
+        </select>
+        <button type="button"
+          className="btn primary"
+          disabled={!principal || grant.isPending}
+          onClick={() => {
+            const [type, id] = principal.split(/:(.*)/s) as [string, string];
+            void run(() =>
+              grant.mutateAsync({
+                id: collection.id,
+                principalType: type as "user" | "group",
+                principalId: id,
+                role,
+              }),
+            ).then(() => setPrincipal(""));
+          }}
+        >
+          Grant
+        </button>
+      </div>
+      {permissions.error && <p role="alert">Could not load permissions.</p>}
+      {error && <div className="modal-error">{error}</div>}
+    </details>
   );
 }

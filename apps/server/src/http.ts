@@ -215,7 +215,18 @@ export async function buildHttpServer(
     mcpGate: (userId) => mcpAccessError(db, userId),
   });
   await registerTransferRoutes(app, db, auth, hocuspocus);
-  await registerProjectLinkRoutes(app, db, auth, { secret, publicUrl: appUrl });
+  await registerProjectLinkRoutes(app, db, auth, {
+    secret,
+    publicUrl: appUrl,
+    disconnectUser(userId) {
+      // Force existing subscriptions through fresh authorization on reconnect.
+      for (const document of hocuspocus.documents.values()) {
+        for (const connection of document.getConnections()) {
+          if (connection.context?.userId === userId) connection.close();
+        }
+      }
+    },
+  });
   await registerSetupRoutes(app, db, auth, { emailEnabled: !!mailer });
 
   // Realtime collaboration. Hocuspocus v4 returns a ClientConnection we pump

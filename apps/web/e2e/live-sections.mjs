@@ -1,8 +1,4 @@
-// Live sections and Home's due list: two meetings in a project's series, an
-// open task typed in the first shows in the second's "Open from last time";
-// ticking it in the first takes it out once saved. "Open tasks under this
-// page" goes in through the slash menu. Home lists a project whose review
-// date has passed. Needs web+api (run.sh).
+// Existing task sections keep working, while the slash menu and Home stay task-free.
 import { chromium } from "playwright";
 import { BASE, signUp, createCollection, newDocument } from "./_helpers.mjs";
 
@@ -115,23 +111,9 @@ try {
   await openPage(project);
   await lineAfter("Overview");
   await page.keyboard.type("/under");
-  await page.locator(".slash-item.selected", { hasText: "Open tasks under this page" }).waitFor();
-  await page.keyboard.press("Enter");
-  const inserted = page.locator('.live-section[data-live-section="open_tasks_here"]');
-  await inserted.locator(".live-section-tasks li", { hasText: SLIDES }).first().waitFor();
-  const SECTION = "<!-- live-section: open_tasks_here -->";
-  const order = await eventually(
-    async () =>
-      (await trpcQuery("documents.getMarkdown", { id: project })).markdown
-        .split("\n")
-        .filter((line) => line.trim() !== ""),
-    (lines) => lines.filter((line) => line === SECTION).length === 2,
-    "the inserted section saved as a comment beside the template's own",
-  );
-  if (JSON.stringify(order) !== JSON.stringify(["## Overview", SECTION, "## Next steps", SECTION])) {
-    throw new Error(`the inserted section is not right after Overview: ${JSON.stringify(order)}`);
-  }
-
+  if (await page.locator(".slash-item", { hasText: "Open tasks under this page" }).count()) throw new Error("Task command is still visible");
+  await page.keyboard.press("Escape");
+  await page.locator('.live-section[data-live-section="open_tasks_here"] .live-section-tasks li', { hasText: SLIDES }).first().waitFor();
   await openPage(first);
   await page.locator('.doc-body li[data-checked="false"]', { hasText: SLIDES }).locator('input[type="checkbox"]').click();
   await page.waitForSelector('.doc-body li[data-checked="true"]');
@@ -150,17 +132,12 @@ try {
   const day = `${yesterday.getFullYear()}-${String(yesterday.getMonth() + 1).padStart(2, "0")}-${String(yesterday.getDate()).padStart(2, "0")}`;
   await trpcMutation("documents.setProperties", { id: project, set: { next_review: day } });
   await page.goto(`${BASE}/`);
-  const due = page.locator(".due-list li.overdue", { hasText: "New project" });
-  await due.waitFor();
-  const dueText = await due.textContent();
-  const shownDay = yesterday.toLocaleDateString("en-US", { dateStyle: "medium" });
-  if (!dueText.includes(`Overdue · ${shownDay}`) || !dueText.includes("Next review")) {
-    throw new Error(`Home's due row reads "${dueText}"`);
-  }
+  await page.locator(".hub-home").waitFor();
+  if (await page.locator(".due-list").count()) throw new Error("Home unexpectedly includes a due list");
 
   if (errors.length) throw new Error(`page errors: ${errors.join(" | ")}`);
   console.log(
-    "LIVE SECTIONS PASS — open task carried to the next meeting, gone once ticked; slash-inserted section; overdue review on Home",
+    "LIVE SECTIONS PASS — open task carried to the next meeting, gone once ticked; task UI stays hidden",
   );
 } catch (error) {
   await page.screenshot({ path: "/tmp/p7-live-fail.png", fullPage: true });

@@ -131,8 +131,25 @@ function Root() {
   );
 }
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <Root />
-  </React.StrictMode>,
-);
+async function joinProject() {
+  const token = location.hash.slice(1);
+  history.replaceState(null, "", "/join");
+  const response = await fetch("/api/join", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ token }),
+  });
+  if (!response.ok) throw new Error("Join failed");
+  const { collectionId } = await response.json();
+  location.replace("/c/" + encodeURIComponent(collectionId));
+}
+
+const root = ReactDOM.createRoot(document.getElementById("root")!);
+if (location.pathname === "/join") {
+  root.render(<div className="empty">Opening project…</div>);
+  void joinProject().catch(() => {
+    root.render(<div className="empty">Couldn’t open this invite. <a href="/">Sign in</a></div>);
+  });
+} else {
+  root.render(<React.StrictMode><Root /></React.StrictMode>);
+}

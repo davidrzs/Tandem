@@ -31,7 +31,8 @@ try {
   await row.hover();
   await row.locator('.row-action[title="More actions"]').click();
   await a.getByRole("menuitem", { name: "Share & access" }).click();
-  await a.locator(".modal select").first().selectOption("read");
+  await a.getByText("Workspace and group access").click();
+  await a.locator(".field select").selectOption("read");
   await a.waitForTimeout(400);
   await a.keyboard.press("Escape");
 
@@ -49,7 +50,7 @@ try {
   await b.locator(".ws-button").click();
   await b.getByRole("menuitem", { name: "Alice workspace" }).click();
   await b.locator(".collection-row").getByText(collectionName, { exact: true }).click();
-  await b.getByText(title, { exact: true }).click();
+  await b.locator(".sidebar").getByText(title, { exact: true }).click();
   await b.waitForSelector(".doc-body");
 
   // Bob sees the content...

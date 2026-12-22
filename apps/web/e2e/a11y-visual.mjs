@@ -1,7 +1,7 @@
 // Layout and accessibility of the typed-page UI: at 800px a long type name
 // leaves the breadcrumbs on the doc bar and the Contents table keeps page
 // names readable, titling cut-off values; the quiet text of the panels,
-// Contents, live sections and Home's due list reads at 4.5:1 in both themes;
+// Contents, live sections and Home project titles reads at 4.5:1 in both themes;
 // keyboard focus on a panel field shows the accent ring; a sidebar template
 // row's accessible name says it is a template.
 // Needs web+api (run.sh).
@@ -114,6 +114,7 @@ try {
   await trpcMutation("documents.setProperties", { id: sibling.id, set: { status: "Planned" } });
 
   await page.goto(`${BASE}/d/${parentId}`);
+  await page.locator(".sub-pages").getByRole("button", { name: "Details" }).click();
   const contents = page.locator(".sub-pages .outline-table");
   await contents.getByRole("columnheader", { name: "Owners" }).waitFor();
   const nameWidth = (await contents.getByRole("columnheader", { name: "Name" }).boundingBox()).width;
@@ -185,17 +186,18 @@ try {
     for (const s of [`${defaults} .props-label`, `${defaults} .props-summary-text`]) await checkContrast(theme, s);
 
     await page.goto(`${BASE}/d/${parentId}`);
+    await page.locator(".sub-pages").getByRole("button", { name: "Details" }).click();
     await checkContrast(theme, ".outline-table th.outline-col-field button");
     for (const s of [".sub-pages .outline-label", ".sub-pages .outline-count", ".sub-pages td.outline-updated"]) await checkContrast(theme, s);
 
     await page.goto(`${BASE}/d/${secondMeeting}`);
     await page.locator(".live-section-from").first().waitFor();
-    for (const s of [".doc-origin", ".live-section-source", ".live-section-from", ".live-section h4", ".live-section-empty"]) {
+    for (const s of [".doc-meta", ".live-section-source", ".live-section-from", ".live-section h4", ".live-section-empty"]) {
       await checkContrast(theme, s);
     }
 
     await page.goto(`${BASE}/`);
-    await checkContrast(theme, ".due-list .due-field");
+    await checkContrast(theme, ".project-card-title");
   }
   if (lowContrast.length) throw new Error(`text below 4.5:1: ${lowContrast.join(", ")}`);
   await page.emulateMedia({ colorScheme: "light" });
@@ -213,7 +215,7 @@ try {
       outline: `${style.outlineStyle} ${style.outlineWidth} ${style.outlineColor}`,
     };
   });
-  const expectedFocus = { label: "Add Owners", className: "prop-input prop-add-option", outline: "solid 2px rgb(13, 115, 100)" };
+  const expectedFocus = { label: "Add Owners", className: "prop-input prop-add-option", outline: "solid 2px rgb(74, 108, 247)" };
   if (JSON.stringify(focused) !== JSON.stringify(expectedFocus)) {
     throw new Error(`a keyboard-focused panel field shows ${JSON.stringify(focused)}`);
   }
@@ -223,7 +225,7 @@ try {
   await page.setViewportSize({ width: 1400, height: 1000 });
   await page.goto(`${BASE}/d/${sync.id}`);
   const templateRow = page.locator(`.tree .doc-row[href="/d/${sync.id}"]`);
-  await templateRow.locator(".template-badge").waitFor();
+  await templateRow.waitFor();
   const templateName = await templateRow.getAttribute("aria-label");
   if (templateName !== "Client sync {{date}} Template") throw new Error(`the template row is named ${templateName}`);
   const pageName = await page.locator(`.tree .doc-row[href="/d/${parentId}"]`).getAttribute("aria-label");

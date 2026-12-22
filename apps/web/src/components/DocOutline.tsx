@@ -70,7 +70,7 @@ export function DocOutline({
   return (
     <div className="outline-panel">
       <div className="project-pages-head">
-        <h2>Pages</h2>
+        <h2>{parentId ? "Subpages" : "Pages"}</h2>
         <button type="button" className="sub-pages-add" aria-pressed={details} onClick={() => setDetails(!details)}>
           {details ? "List" : "Details"}
         </button>
@@ -210,44 +210,12 @@ export function SubPages({
   collectionId: string;
   canEdit: boolean;
 }) {
-  const [dialog, setDialog] = useState<ReactNode>(null);
-  const createDocument = useCreateDocument(setDialog);
-  const toast = useToast();
   const tree = trpc.documents.tree.useQuery({ collectionId });
   const children = (tree.data && findDocument(tree.data, docId)?.children) ?? [];
-  if (children.length === 0) return null;
-  const create = () =>
-    void createDocument(collectionId, docId).catch((e) => toast(friendlyError(e), "danger"));
+  if (!children.length) return null;
   return (
     <section className="sub-pages" aria-label="Subpages">
-      <div className="sub-pages-head">
-        <span>Subpages</span>
-        {canEdit && (
-          <button type="button" className="sub-pages-add" onClick={create}>
-            <Icon name="plus" size={13} />
-            New subpage
-          </button>
-        )}
-      </div>
-      {dialog}
-      <ul className="sub-pages-list">
-        {children.map((child) => (
-          <li key={child.id}>
-            <Link to={`/d/${child.id}`} className="sub-page-row">
-              <Icon
-                name={child.children.length > 0 ? "folder" : "page"}
-                size={15}
-                className="sub-page-icon"
-              />
-              <span className="sub-page-title">{displayTitle(child)}</span>
-              {child.children.length > 0 && (
-                <span className="sub-page-count">{child.children.length}</span>
-              )}
-              <span className="sub-page-time">{timeAgo(child.updatedAt)}</span>
-            </Link>
-          </li>
-        ))}
-      </ul>
+      <DocOutline key={docId} nodes={children} collectionId={collectionId} parentId={docId} canEdit={canEdit} />
     </section>
   );
 }

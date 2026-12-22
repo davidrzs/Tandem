@@ -30,11 +30,11 @@ export async function signUp(page, name = "E2E User", { tuckSidebar = false } = 
 
 /** Create a collection via the New-collection modal; resolve once it appears. */
 export async function createCollection(page, name) {
-  await page.locator('.row-action[title="New collection"]').click();
+  await page.locator('.row-action[title="New project"]').click();
   const modal = page.locator(".dialog-form");
   await modal.locator("input").fill(name);
-  await modal.getByRole("button", { name: "Create collection" }).click();
-  await page.getByText(name, { exact: true }).waitFor();
+  await modal.getByRole("button", { name: "Create project" }).click();
+  await page.locator(".collection-row").getByText(name, { exact: true }).waitFor();
 }
 
 /** Create a document in the named collection and wait for the editor. Waits for
@@ -44,7 +44,7 @@ export async function newDocument(page, collectionName) {
   const before = new URL(page.url()).pathname;
   const row = page.locator(".collection-row", { hasText: collectionName });
   await row.hover();
-  await row.locator('.row-action[title="New document"]').click();
+  await row.locator('.row-action[title="New page"]').click();
   await page.waitForURL((url) => url.pathname !== before && url.pathname.startsWith("/d/"));
   await page.waitForSelector(".doc-body");
 }

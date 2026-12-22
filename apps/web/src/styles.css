@@ -20,7 +20,7 @@
   --ink-body: #374151;
   --ink-2: #5b6778;
   --ink-3: #94a3b8;
-  --ink-muted: #6b788a;
+  --ink-muted: #586576;
   --line: #eef1f6;
   --line-strong: #e2e7f0;
   --border-side: #eceff5;
@@ -2872,7 +2872,7 @@ button.doc-twist:hover .twist {
 }
 
 .outline-details {
-  overflow: hidden;
+  overflow-x: auto;
   border: 1px solid var(--line);
   border-radius: var(--radius-m);
   background: var(--surface);
@@ -3043,6 +3043,10 @@ button.outline-twist:not(:disabled):hover .twist {
 
 /* Property columns split what Name leaves, so long values cannot squeeze the
    page names down to a few letters. */
+.outline-table:has(.outline-col-field) {
+  min-width: 720px;
+}
+
 .outline-table:has(.outline-col-field) th.outline-col-name {
   width: 35%;
 }
@@ -4025,7 +4029,8 @@ p.live-section-source a:hover {
 
 .comment-text {
   margin: 5px 0 0 25px;
-  font-size: 13px;
+  font-family: var(--font-prose);
+  font-size: 14px;
   line-height: 1.55;
   word-break: break-word;
 }
@@ -4349,7 +4354,8 @@ p.live-section-source a:hover {
   border: none;
   background: none;
   text-align: left;
-  font-size: 13px;
+  font-family: var(--font-prose);
+  font-size: 14px;
   color: var(--ink);
   padding: 6px 8px;
   border-radius: var(--radius-s);
@@ -5508,6 +5514,12 @@ textarea:focus-visible {
   box-shadow: 0 0 0 3px var(--accent-wash);
 }
 
+.prop-input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+  box-shadow: none;
+}
+
 /* --- Outline-style Sidebar --- */
 
 .sidebar {
@@ -5554,11 +5566,11 @@ textarea:focus-visible {
 
 .sidebar .section-title {
   padding: 4px 4px 4px 8px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
-  color: var(--ink-3);
+  font-size: 12px;
+  font-weight: 500;
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--ink-muted);
 }
 
 .collection-row {
@@ -5980,7 +5992,7 @@ textarea:focus-visible {
   margin-top: 6px;
   margin-bottom: 24px;
   font-size: 12.5px;
-  color: var(--ink-3);
+  color: var(--ink-muted);
 }
 
 .prose .ProseMirror {
@@ -6306,20 +6318,21 @@ body {
   height: 31px;
   padding: 0 9px;
   border-radius: var(--radius-s);
-  font-size: 13.5px;
-  font-weight: 440;
+  font-size: 14px;
+  font-weight: 400;
   color: var(--ink-2);
 }
 
 .collection-name {
   gap: 7px;
   padding: 5px 0;
-  font-size: 13.5px;
-  font-weight: 480;
+  font-size: 14px;
+  font-weight: 500;
   color: var(--tree-parent);
 }
 
 .doc-row.tree-row {
+  font-size: 14px;
   font-weight: 400;
   color: var(--tree-leaf);
 }
@@ -6437,11 +6450,11 @@ body {
 .title-editor .ProseMirror h1,
 .title-editor .ProseMirror p,
 .collection-page h1 {
-  font-family: system-ui, sans-serif;
-  font-size: clamp(24px, 3vw, 28px);
-  font-weight: 500;
+  font-family: var(--font-prose);
+  font-size: clamp(24px, 3vw, 27px);
+  font-weight: 540;
   line-height: 1.3;
-  letter-spacing: -0.012em;
+  letter-spacing: -0.018em;
   overflow-wrap: anywhere;
 }
 

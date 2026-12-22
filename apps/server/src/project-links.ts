@@ -107,15 +107,24 @@ function forwardCookies(from: Response, reply: FastifyReply) {
  * - `POST   /api/projects/:collectionId/links`          add person (creates real account if new) + return 1-click join URL
  * - `PATCH  /api/projects/:collectionId/links/:userId`  update role (`read` | `read_write`)
  * - `DELETE /api/projects/:collectionId/links/:userId`  revoke project access + link (+ drop guest session if no projects remain)
- * - `GET    /api/join/:token`                           1-click sign-in -> real session cookie -> redirect to `/c/:collectionId`
+ * - `POST   /api/join`                           1-click sign-in -> real session cookie -> redirect to `/c/:collectionId`
  */
 export async function registerProjectLinkRoutes(
   app: FastifyInstance,
   db: Database,
   auth: Auth,
-  opts: { secret: string; publicUrl: string },
+  opts: { secret: string; publicUrl: string; disconnectUser: (userId: string) => void },
 ) {
-  const joinUrlFor = (token: string) => new URL(`/api/join/${token}`, opts.publicUrl).href;
+  // The database holds a random identifier, never the complete credential.
+  // Keep it out of HTTP access logs, including those of upstream proxies.
+  const signature = (id: string) => hmac(opts.secret, "project-join:" + id);
+  const joinUrlFor = (id: string) => new URL("/join#" + id + "." + signature(id), opts.publicUrl).href;
+  app.addHook("onSend", async (req, reply, payload) => {
+    if (req.url.startsWith("/api/projects/") || req.url.startsWith("/api/join")) {
+      reply.header("Cache-Control", "no-store");
+    }
+    return payload;
+  });
 
   const sessionUserId = async (req: FastifyRequest): Promise<string | null> => {
     const s = await auth.api.getSession({ headers: fromNodeHeaders(req.headers) });
@@ -260,7 +269,7 @@ export async function registerProjectLinkRoutes(
           ),
         );
 
-      if (!link && (isNewlyProvisioned || targetUser.email.endsWith("@tandem.local"))) {
+      if (!link && isNewlyProvisioned) {
         const token = mintToken();
         await db.insert(projectAccessLinks).values({
           collectionId,
@@ -336,6 +345,8 @@ export async function registerProjectLinkRoutes(
         ),
       );
 
+    opts.disconnectUser(userId);
+
     // If they were a project-only guest with no remaining project grants in
     // this workspace, remove the guest membership and drop active sessions.
     const [wsMember] = await db
@@ -385,12 +396,16 @@ export async function registerProjectLinkRoutes(
   });
 
   // 1-click sign-in via personal project link -> real Better Auth session -> project page.
-  app.get(
-    "/api/join/:token",
+  app.post(
+    "/api/join",
     { config: { rateLimit: { max: 30, timeWindow: "1 minute" } } },
     async (req, reply) => {
-      const { token } = req.params as { token: string };
-      if (!token) return reply.code(404).send("Invalid invite link");
+      const value = (req.body as { token?: unknown } | undefined)?.token;
+      const match = typeof value === "string" && /^([A-Za-z0-9_-]{27})\.([A-Za-z0-9_-]{43})$/.exec(value);
+      if (!match || !timingSafeEqual(Buffer.from(signature(match[1]!)), Buffer.from(match[2]!))) {
+        return reply.code(404).send("Invalid invite link");
+      }
+      const token = match[1]!;
 
       const [link] = await db
         .select({
@@ -418,7 +433,14 @@ export async function registerProjectLinkRoutes(
             eq(collectionPermissions.principalId, link.userId),
           ),
         );
-      if (!grant) {
+      // A link must never log someone into a broader account.
+      const memberships = await db.select().from(workspaceMembers)
+        .where(eq(workspaceMembers.userId, link.userId)).limit(2);
+      const otherGrants = await db.select({ id: collectionPermissions.id }).from(collectionPermissions)
+        .where(and(eq(collectionPermissions.principalType, "user"),
+          eq(collectionPermissions.principalId, link.userId),
+          ne(collectionPermissions.collectionId, link.collectionId))).limit(1);
+      if (!grant || memberships.length !== 1 || memberships[0]?.role !== "guest" || otherGrants.length) {
         return reply.code(404).send("This invite link is no longer valid.");
       }
 
@@ -428,13 +450,11 @@ export async function registerProjectLinkRoutes(
         asResponse: true,
       });
       if (!res.ok) {
-        // User may have changed their password after upgrading their account;
-        // send them to the normal login screen instead of a raw error.
-        return reply.redirect(`/c/${link.collectionId}`);
+        return reply.code(403).send("Please sign in to continue.");
       }
 
       forwardCookies(res, reply);
-      return reply.redirect(`/c/${link.collectionId}`);
+      return { collectionId: link.collectionId };
     },
   );
 }

@@ -181,6 +181,7 @@ export class WorkspaceService {
   async members(workspaceId: string): Promise<WorkspaceMemberInfo[]> {
     const role = await this.myRole(workspaceId);
     if (!role) throw new ForbiddenError("not a member of this workspace");
+    if (role === "guest") return [];
     // The auth user table isn't RLS-granted; join it system-scoped after the
     // membership check above.
     return this.system((db) =>

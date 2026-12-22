@@ -139,6 +139,8 @@ try {
 
   await page.goto(`${BASE}/d/${retro.id}`);
   await page.waitForSelector(".doc-body");
+  await page.getByTitle("Document actions").click();
+  await page.getByRole("menuitem", { name: "Page type" }).click();
   await page.getByRole("button", { name: "Page type: none" }).click();
   await page.getByRole("menuitem", { name: "Meeting" }).click();
   await page.locator(".props-summary[aria-expanded=true]").waitFor();
@@ -296,6 +298,8 @@ try {
     throw new Error(`detach confirm says: ${await dialog.textContent()}`);
   }
   await dialog.getByRole("button", { name: "Detach type" }).click();
+  await page.getByTitle("Document actions").click();
+  await page.getByRole("menuitem", { name: "Page type" }).click();
   await page.getByRole("button", { name: "Page type: none" }).waitFor();
   await page.locator(".props-type", { hasText: "Properties" }).waitFor();
   const kept = await valuesOf(retro.id);
@@ -323,6 +327,7 @@ try {
   );
 
   await page.goto(`${BASE}/d/${parentId}`);
+  await page.locator(".sub-pages").getByRole("button", { name: "Details" }).click();
   const contents = page.locator(".sub-pages .outline-table");
   await contents.getByRole("columnheader", { name: "Status" }).waitFor();
   const order = () => contents.locator("tbody .outline-link").allTextContents();

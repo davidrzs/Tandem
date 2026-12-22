@@ -20,7 +20,8 @@ try {
   await page.waitForTimeout(2600);
 
   // Add a tag via the inline "Add tag" affordance.
-  await page.getByRole("button", { name: "Add tag" }).click();
+  await page.getByTitle("Document actions").click();
+  await page.getByRole("menuitem", { name: "Add tag" }).click();
   await page.locator(".tag-input").fill("physics");
   await page.keyboard.press("Enter");
 

@@ -1,3 +1,4 @@
+import { TocRail } from "./TocRail.js";
 import { BubbleMenu, EditorContent, useEditor, useEditorState } from "@tiptap/react";
 import type { EditorView } from "@tiptap/pm/view";
 import { Selection } from "@tiptap/pm/state";
@@ -21,7 +22,7 @@ import { mentionHighlightKey } from "./mention-highlight.js";
 import { timeAgo } from "./time.js";
 import { TagBar } from "./TagBar.js";
 import { SubPages } from "./DocOutline.js";
-import { PropertiesPanel, TemplateDefaultsPanel } from "./PropertiesPanel.js";
+import { PropertiesPanel, TemplateDefaultsPanel, TypeMenu } from "./PropertiesPanel.js";
 import { useAppContext } from "../App.js";
 import { friendlyError } from "../errors.js";
 import { BlockInserter } from "./editor/BlockInserter.js";
@@ -383,6 +384,8 @@ export function Editor({
     };
     utils.documents.tree.setData({ collectionId }, (nodes) => nodes && (retitle(nodes) as typeof nodes));
   }, [liveTitle, collectionId, docId, utils, tree.data]);
+  const [showType, setShowType] = useState(false);
+  const [showOutline, setShowOutline] = useState(false);
   const [propertiesOpen, setPropertiesOpen] = useState(false);
   const myRole = members.data?.find((m) => m.userId === uid)?.role;
   const canDefine = myRole === "owner" || myRole === "admin";
@@ -453,6 +456,8 @@ export function Editor({
           <RowMenu
             title="Document actions"
             items={[
+              { label: showOutline ? "Hide outline" : "Show outline", icon: "page", onClick: () => setShowOutline(!showOutline) },
+              ...(canEdit ? [{ label: "Page type", icon: "page" as const, onClick: () => setShowType(!showType) }] : []),
               {
                 label: "Find in page",
                 icon: "search" as const,
@@ -656,7 +661,13 @@ export function Editor({
           </div>
         </BubbleMenu>
       )}
+      {showOutline && <TocRail editor={editor} hidden={rail !== null || previewId !== null} />}
       <div className="editor">
+      {canEdit && (showType || doc.data.typeId || template?.typeId) && (
+        <TypeMenu docId={docId} workspaceId={workspaceId} collectionId={doc.data.collectionId}
+          typeId={template ? template.typeId : doc.data.typeId} templateId={template?.id ?? null}
+          canDefine={canDefine} onAttached={() => setPropertiesOpen(true)} />
+      )}
       {findOpen && editor && (
         <FindBar
           editor={editor}
@@ -692,7 +703,7 @@ export function Editor({
           canDefine={canDefine}
           searchDocs={searchDocs}
         />
-      ) : doc.data.typeId ? (
+      ) : (
         <PropertiesPanel
           docId={docId}
           workspaceId={workspaceId}
@@ -706,7 +717,7 @@ export function Editor({
           synced={synced}
           disconnected={connection === "offline"}
         />
-      ) : null}
+      )}
       {previewId !== null && (
         <div className="preview-banner">
           <span>

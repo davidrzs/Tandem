@@ -73,46 +73,27 @@ try {
   await page.mouse.move(720, 320);
   await expect(() => !document.querySelector(".doc-page.is-typing"), "header returns on pointer move");
 
-  // --- margin comments ---
+  // --- comment drawer ---
   const para = page.locator(".doc-body p", { hasText: "Alpha beta gamma." });
   await para.click({ clickCount: 3 });
   await page.locator(".bubble-btn", { hasText: "Comment" }).click();
-  const margin = page.locator(".margin-comments");
-  await margin.locator(".comment-composer textarea").fill("Too vague?");
-  if (await page.locator(".comments-panel").isVisible()) throw new Error("panel opened in margin mode");
-  await margin.getByRole("button", { name: "Comment", exact: true }).click();
-
-  const card = margin.locator(".margin-slot.active .comment-thread");
+  const panel = page.locator(".comments-panel");
+  await panel.locator(".comment-composer textarea").fill("Too vague?");
+  await panel.getByRole("button", { name: "Comment", exact: true }).click();
+  const card = panel.locator(".comment-thread").first();
   await card.locator(".comment-text", { hasText: "Too vague?" }).waitFor();
-  // Beside its text: the card's top lines up with the paragraph.
-  await page.waitForTimeout(400); // the slide into place
-  const [cardBox, paraBox] = [await card.boundingBox(), await para.boundingBox()];
-  if (Math.abs(cardBox.y - paraBox.y) > 24) {
-    throw new Error(`margin card at y=${cardBox.y}, its text at y=${paraBox.y}`);
-  }
-  if (cardBox.x < paraBox.x + paraBox.width) throw new Error("margin card overlaps the text");
-
   await card.getByRole("button", { name: "Reply" }).click();
-  await margin.locator(".comment-composer textarea").fill("Agreed.");
-  await margin.getByRole("button", { name: "Reply", exact: true }).click();
+  await panel.locator(".comment-composer textarea").fill("Agreed.");
+  await panel.getByRole("button", { name: "Reply", exact: true }).click();
   await card.locator(".comment-reply .comment-text", { hasText: "Agreed." }).waitFor();
-
-  // Clicking other text folds the thread to a summary; clicking its
-  // highlighted text opens it again.
-  await page.locator(".doc-body h1").click();
-  const summary = margin.locator(".margin-summary");
-  await summary.waitFor();
-  if (!(await summary.textContent()).includes("1 reply")) throw new Error("summary lacks reply count");
-  await page.locator(".comment-span").click();
+  await page.getByRole("button", { name: /^Comments/ }).click();
+  await panel.waitFor({ state: "hidden" });
+  await page.locator(".comment-span").first().click();
   await card.waitFor();
-
-  // The Comments button opens the full panel, and the margin gives way.
-  await page.getByRole("button", { name: /^Comments( \(\d+\))?$/ }).click();
-  await page.locator(".comments-panel").waitFor();
-  await margin.waitFor({ state: "detached" });
+  if (await page.locator(".margin-comments").count()) throw new Error("unexpected margin rail");
 
   if (errors.length) throw new Error(`page errors: ${errors.join(" | ")}`);
-  console.log("PAPER PASS — sidebar peek/pin, block inserter, typing fade, margin comments");
+  console.log("PAPER PASS — sidebar peek/pin, block inserter, typing fade, comment drawer");
 } catch (e) {
   await page.screenshot({ path: "/tmp/paper-fail.png", fullPage: true });
   throw e;

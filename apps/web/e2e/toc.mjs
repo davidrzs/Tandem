@@ -30,6 +30,9 @@ try {
     }
   }
 
+  if (await page.locator(".toc-rail").isVisible()) throw new Error("Outline should start closed");
+  await page.getByTitle("Document actions").click();
+  await page.getByRole("menuitem", { name: "Show outline" }).click();
   await page.waitForSelector(".toc-rail");
   const entries = await page.$$eval(".toc-entry", (els) => els.map((e) => e.textContent));
   const expected = ["Background", "Method", "Results"];

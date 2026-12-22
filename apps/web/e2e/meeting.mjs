@@ -38,7 +38,7 @@ async function createdPage(action) {
 async function newUnder(id) {
   const row = page.locator(`.doc-row[href="/d/${id}"]`);
   await row.hover();
-  return createdPage(() => row.locator('.row-action[title="New sub-document"]').click());
+  return createdPage(() => row.locator('.row-action[title="New subpage"]').click());
 }
 
 const assertEqual = (actual, expected, what) => {
@@ -57,6 +57,8 @@ try {
   await newDocument(page, c);
   const scratch = docIdOf(page.url());
   const { workspaceId, collectionId } = await trpcQuery("documents.getMeta", { id: scratch });
+  await page.getByTitle("Document actions").click();
+  await page.getByRole("menuitem", { name: "Page type" }).click();
   await page.getByRole("button", { name: "Page type: none" }).click();
   const seeded = page.waitForResponse((r) => r.url().includes("templates.addStarterKit") && r.ok());
   await page.getByRole("menuitem", { name: "Add starter types" }).click();
@@ -68,8 +70,10 @@ try {
   // A Project from its template: typed, with its Meetings sub-page.
   const collectionRow = page.locator(".collection-row", { hasText: c });
   await collectionRow.hover();
-  await collectionRow.locator('.row-action[title="New from template"]').click();
-  const project = await createdPage(() => page.getByRole("menuitem", { name: "Project" }).click());
+  await collectionRow.getByTitle("More actions").click();
+  await page.getByRole("menuitem", { name: "New from template…" }).click();
+  await page.getByLabel("Start from").selectOption({ label: "Project" });
+  const project = await createdPage(() => page.getByRole("button", { name: "Create", exact: true }).click());
   await page.locator(".props-panel .props-type", { hasText: "Project" }).waitFor();
   const projectNode = (await trpcQuery("documents.tree", { collectionId })).find((d) => d.id === project);
   assertEqual(
@@ -91,7 +95,7 @@ try {
   })).documentId;
 
   // "+" under Meetings: the Meeting template applies without asking.
-  await page.locator(".outline-link", { hasText: "Meetings" }).click();
+  await page.locator(".sub-page-row", { hasText: "Meetings" }).click();
   await page.waitForURL((url) => url.pathname === `/d/${meetings}`);
   const first = await newUnder(meetings);
   assertEqual((await trpcQuery("documents.getMeta", { id: first })).title, `Meeting ${today}`, "the first meeting's title");

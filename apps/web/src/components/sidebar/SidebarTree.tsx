@@ -22,13 +22,20 @@ export function SidebarTree({
     <div className="section">
       <div className="section-title tree-toolbar">
         <span>Projects</span>
-        {onNewCollection && (
-          <span className="toolbar-actions">
+        <span className="toolbar-actions">
+          <button type="button" className="row-action on-hover" title="Reveal active document"
+            disabled={!model.canRevealActive} onClick={() => void model.revealActive()}>
+            <Icon name="locate" />
+          </button>
+          <button type="button" className="row-action on-hover" title="Collapse all" onClick={model.collapseAll}>
+            <Icon name="collapse" />
+          </button>
+          {onNewCollection && (
             <button type="button" className="row-action" title="New project" aria-label="New project" onClick={onNewCollection}>
               <Icon name="plus" size={14} />
             </button>
-          </span>
-        )}
+          )}
+        </span>
       </div>
       {loading && <div className="side-note"><span className="shimmer">Loading…</span></div>}
       {!loading && props.collections.length === 0 && (

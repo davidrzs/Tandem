@@ -80,7 +80,7 @@ try {
 
   const templateRow = page.locator(".doc-row", { hasText: "Sync {{date}}" });
   await templateRow.hover();
-  const childId = await createdPage(() => templateRow.locator('.row-action[title="New sub-document"]').click());
+  const childId = await createdPage(() => templateRow.locator('.row-action[title="New subpage"]').click());
   await fillTitle(childId, "Action items");
   await page.click(".doc-body");
   await page.keyboard.type("For {{parent}} quokkaplan");
@@ -89,7 +89,7 @@ try {
   await rowMenu("Sync {{date}}", "Save as template");
   await page.locator(".dialog-form input").fill("Weekly sync");
   await page.getByRole("button", { name: "Save as template" }).click();
-  await templateRow.locator(".template-badge").waitFor();
+  await page.locator(".doc-row[aria-label$=\" Template\"]").first().waitFor();
 
   await rowMenu("Meetings", "Default template…");
   await page.locator(".dialog-form select").selectOption({ label: "Weekly sync" });
@@ -100,7 +100,7 @@ try {
   // "+" on the folder applies its default: the prompt is asked, then filled in.
   const meetingsRow = page.locator(".doc-row", { hasText: "Meetings" });
   await meetingsRow.hover();
-  await meetingsRow.locator('.row-action[title="New sub-document"]').click();
+  await meetingsRow.locator('.row-action[title="New subpage"]').click();
   await page.getByLabel("client").fill("Acme");
   const fromDefault = await createdPage(() => page.getByRole("button", { name: "Create page" }).click());
   await page.waitForFunction(
@@ -109,8 +109,8 @@ try {
   if ((await page.textContent(".title-input")) !== `Sync ${today}`) {
     throw new Error(`title was ${await page.textContent(".title-input")}`);
   }
-  const originLine = await page.locator(".doc-bar .doc-origin").textContent();
-  if (originLine !== "From template Weekly sync") throw new Error(`header origin line was ${JSON.stringify(originLine)}`);
+  const { origin } = await trpcQuery("documents.getMeta", { id: fromDefault });
+  if (origin?.templateName !== "Weekly sync") throw new Error("Lost template provenance");
   const subtree = (await trpcQuery("documents.tree", { collectionId: (await trpcQuery("documents.getMeta", { id: fromDefault })).collectionId }))
     .find((d) => d.title === "Meetings")
     .children.find((d) => d.id === fromDefault);
@@ -128,8 +128,10 @@ try {
   };
   page.on("request", recordInstantiate);
   await meetingsRow.hover();
-  await meetingsRow.locator('.row-action[title="New from template"]').click();
-  await createdPage(() => page.getByRole("menuitem", { name: "Blank page" }).click());
+  await meetingsRow.getByTitle("More actions").click();
+  await page.getByRole("menuitem", { name: "New from template…" }).click();
+  await page.getByLabel("Start from").selectOption("");
+  await createdPage(() => page.getByRole("button", { name: "Create", exact: true }).click());
   page.off("request", recordInstantiate);
   if ((await page.textContent(".title-input")) !== "") throw new Error("blank page got a title");
   if ((await page.textContent(".doc-body"))?.trim()) throw new Error("blank page got a body");
@@ -137,17 +139,15 @@ try {
     throw new Error(`a blank page made these requests: ${JSON.stringify(instantiateCalls)}`);
   }
 
-  // The Contents panel offers the template too, and its ▾ is reachable by keyboard.
+  // Reach the template chooser from the project row using the keyboard.
   const collectionId = (await trpcQuery("documents.getMeta", { id: templateId })).collectionId;
   await page.goto(`${BASE}/c/${collectionId}`);
-  await page.locator(".outline-panel").waitFor();
-  await page.locator(".outline-bar .outline-new").focus();
-  await page.keyboard.press("Tab");
-  const focusedTitle = await page.evaluate(() => document.activeElement?.getAttribute("title"));
-  if (focusedTitle !== "New from template") throw new Error(`Tab from New document reached ${focusedTitle}`);
-  await page.keyboard.press("Enter");
-  await page.getByRole("menuitem", { name: "Weekly sync" }).focus();
-  await page.keyboard.press("Enter");
+  const rowForKeys = page.locator(".collection-row", { hasText: c });
+  await rowForKeys.focus();
+  await page.keyboard.press("Shift+F10");
+  await page.getByRole("menuitem", { name: "New from template…" }).click();
+  await page.getByLabel("Start from").selectOption({ label: "Weekly sync" });
+  await page.getByRole("button", { name: "Create", exact: true }).click();
   await page.getByLabel("client").fill("Globex");
   await createdPage(() => page.getByRole("button", { name: "Create page" }).click());
   await page.waitForFunction(() => document.querySelector(".doc-body")?.textContent?.includes("with Globex"));

@@ -41,10 +41,12 @@ export class GroupService {
     return m?.role ?? null;
   }
 
-  /** Groups in a workspace — visible to any member. */
+  /** Groups in a workspace — visible to any non-guest member. */
   async list(workspaceId: string): Promise<Group[]> {
     return this.exec(async (db) => {
-      if (!(await this.roleIn(db, workspaceId))) throw new ForbiddenError("not a member");
+      const role = await this.roleIn(db, workspaceId);
+      if (!role) throw new ForbiddenError("not a member");
+      if (role === "guest") return [];
       return db.select().from(groups).where(eq(groups.workspaceId, workspaceId));
     });
   }
@@ -101,7 +103,7 @@ export class GroupService {
     });
   }
 
-  /** User ids in a group — visible to any member of its workspace. */
+  /** User ids in a group — visible to any non-guest member of its workspace. */
   async members(groupId: string): Promise<string[]> {
     return this.exec(async (db) => {
       const [g] = await db
@@ -109,7 +111,9 @@ export class GroupService {
         .from(groups)
         .where(eq(groups.id, groupId));
       if (!g) throw new NotFoundError("group not found");
-      if (!(await this.roleIn(db, g.ws))) throw new ForbiddenError("not a member");
+      const role = await this.roleIn(db, g.ws);
+      if (!role) throw new ForbiddenError("not a member");
+      if (role === "guest") return [];
       const rows = await db
         .select({ userId: groupMembers.userId })
         .from(groupMembers)
