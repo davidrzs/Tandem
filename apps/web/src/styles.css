@@ -59,8 +59,8 @@
   --code-variable: #fda4af;
   /* Silky light cloud sidebar beside warm-white paper. */
   --ground: #f7f7f7;
-  --side-hover: rgba(31, 41, 55, 0.045);
-  --side-press: rgba(31, 41, 55, 0.08);
+  --side-hover: #ededee;
+  --side-press: #e5e6e8;
   --side-field: #f1f3f8;
   --card-line: #ebeef4;
   --row-selected: var(--side-press);
@@ -644,8 +644,8 @@ button.doc-twist:hover .twist {
   right: 4px;
   top: 50%;
   translate: 0 -50%;
-  padding-left: 14px;
-  background: linear-gradient(to right, transparent, var(--row-bg) 14px);
+  padding-left: 18px;
+  background: linear-gradient(to right, transparent, var(--row-bg) 18px);
 }
 
 .tree-row:is(:hover, :focus-visible, :has(:focus-visible)) .row-actions {
@@ -5141,8 +5141,8 @@ select.code-lang:hover {
   --ai-wash: rgba(45, 212, 191, 0.16);
   --code-bg: #111318;
   --ground: #13151a;
-  --side-hover: rgba(255, 255, 255, 0.06);
-  --side-press: rgba(255, 255, 255, 0.1);
+  --side-hover: #21242b;
+  --side-press: #2a2e36;
   --side-field: #1b1e25;
   --card-line: #272c37;
   --row-selected: var(--side-press);

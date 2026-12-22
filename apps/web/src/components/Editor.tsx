@@ -663,11 +663,7 @@ export function Editor({
       )}
       {showOutline && <TocRail editor={editor} hidden={rail !== null || previewId !== null} />}
       <div className="editor">
-      {canEdit && (showType || doc.data.typeId || template?.typeId) && (
-        <TypeMenu docId={docId} workspaceId={workspaceId} collectionId={doc.data.collectionId}
-          typeId={template ? template.typeId : doc.data.typeId} templateId={template?.id ?? null}
-          canDefine={canDefine} onAttached={() => setPropertiesOpen(true)} />
-      )}
+      {notice}
       {findOpen && editor && (
         <FindBar
           editor={editor}
@@ -677,7 +673,11 @@ export function Editor({
           }}
         />
       )}
-      {notice}
+      {canEdit && (showType || doc.data.typeId || template?.typeId) && (
+        <TypeMenu docId={docId} workspaceId={workspaceId} collectionId={doc.data.collectionId}
+          typeId={template ? template.typeId : doc.data.typeId} templateId={template?.id ?? null}
+          canDefine={canDefine} onAttached={() => setPropertiesOpen(true)} />
+      )}
       <EditorContent editor={titleEditor} className="title-editor" />
       <div
         className="doc-meta"

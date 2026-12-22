@@ -23,6 +23,8 @@ export function registerCommentTools(server: McpServer, ctx: ToolContext): void 
     },
   );
 
+  if (ctx.readOnly) return;
+
   server.registerTool(
     "add_comment",
     {

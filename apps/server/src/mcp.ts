@@ -34,10 +34,12 @@ export function createMcpServer(services: Services, options: McpServerOptions): 
   // Tool listing order is observable, so groups register in the original order.
   registerCollectionTools(server, ctx);
   registerReadTools(server, ctx);
-  registerCreateTools(server, ctx);
-  registerImageTools(server, ctx);
-  registerEditTools(server, ctx);
-  registerLifecycleTools(server, ctx);
+  if (!ctx.readOnly) {
+    registerCreateTools(server, ctx);
+    registerImageTools(server, ctx);
+    registerEditTools(server, ctx);
+    registerLifecycleTools(server, ctx);
+  }
   registerDiscoveryTools(server, ctx);
   registerCommentTools(server, ctx);
   registerVersionTools(server, ctx);

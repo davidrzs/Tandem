@@ -56,6 +56,8 @@ export function registerTemplateTools(server: McpServer, ctx: ToolContext): void
     },
   );
 
+  if (ctx.readOnly) return;
+
   server.registerTool(
     "create_from_template",
     {

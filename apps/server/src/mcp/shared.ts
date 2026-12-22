@@ -105,6 +105,8 @@ export type McpServerOptions = {
   identity?: { userId: string; name: string; ai: boolean };
   /** Enables request_image_upload with a short-lived token. */
   uploads?: { secret: string };
+  /** When true, register only read-only MCP tools (no creates, edits, deletes, comments, or uploads). */
+  readOnly?: boolean;
 };
 
 export type TreeDocumentNode = DocumentMeta & { children: TreeDocumentNode[] };
@@ -114,7 +116,7 @@ export type FlatDocumentNode = { document: DocumentMeta; path: string; depth: nu
  * helpers every tool group shares. */
 export function createToolContext(
   services: Services,
-  { publicUrl, writer, audit, notify, identity, uploads }: McpServerOptions,
+  { publicUrl, writer, audit, notify, identity, uploads, readOnly }: McpServerOptions,
 ) {
   const { documents, documentTree, documentQueries, collections, comments, workspaces, snapshots } =
     services;
@@ -323,6 +325,7 @@ export function createToolContext(
     notify,
     identity,
     uploads,
+    readOnly: !!readOnly,
     documentUrl,
     collectionUrl,
     commentUrl,

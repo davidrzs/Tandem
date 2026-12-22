@@ -100,6 +100,41 @@ test("tools are advertised", async () => {
   ]);
 });
 
+test("readOnly mode advertises only read-only tools", async () => {
+  const roServer = createMcpServer(services, { publicUrl: "http://app.test", readOnly: true });
+  const roClient = new Client({ name: "ro-test", version: "0.0.1" });
+  const [cT, sT] = InMemoryTransport.createLinkedPair();
+  await roServer.connect(sT);
+  await roClient.connect(cT);
+  try {
+    const { tools } = await roClient.listTools();
+    assert.deepEqual(
+      tools.map((t) => t.name).sort(),
+      [
+        "get_authors",
+        "get_document",
+        "list_archived",
+        "list_backlinks",
+        "list_collections",
+        "list_comments",
+        "list_documents",
+        "list_fields",
+        "list_members",
+        "list_tags",
+        "list_templates",
+        "list_types",
+        "list_versions",
+        "read_version",
+        "recent_documents",
+        "search_documents",
+      ],
+    );
+  } finally {
+    await roClient.close();
+    await roServer.close();
+  }
+});
+
 test("oversized inputs are rejected by the shared limits", async () => {
   const res: any = await client
     .callTool({

@@ -19,6 +19,8 @@ export function registerCollectionTools(server: McpServer, ctx: ToolContext): vo
     async () => json((await collections.list()).map(publicCollection)),
   );
 
+  if (ctx.readOnly) return;
+
   server.registerTool(
     "create_collection",
     {

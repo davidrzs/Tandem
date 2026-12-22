@@ -60,6 +60,8 @@ export function registerPropertyTools(server: McpServer, ctx: ToolContext): void
     },
   );
 
+  if (ctx.readOnly) return;
+
   server.registerTool(
     "set_properties",
     {

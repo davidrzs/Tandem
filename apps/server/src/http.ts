@@ -421,10 +421,13 @@ export async function buildHttpServer(
       sessionIdGenerator: undefined,
       enableJsonResponse: true,
     });
+    const mcpReadOnly =
+      process.env.MCP_READ_ONLY === "1" ||
+      process.env.MCP_READ_ONLY?.toLowerCase() === "true";
     const services = createServices(db, actor, author);
     const server = createMcpServer(services, {
       publicUrl: appUrl,
-      writer: createCollabWriter(hocuspocus, services.documents, author),
+      writer: mcpReadOnly ? undefined : createCollabWriter(hocuspocus, services.documents, author),
       // Audit trail: every successful agent write, attributed to the human
       // whose token acted. Fire-and-forget; an audit hiccup must not fail
       // the tool call.
@@ -443,7 +446,8 @@ export async function buildHttpServer(
       },
       notify: notifyDocument,
       identity: author,
-      uploads: { secret },
+      uploads: mcpReadOnly ? undefined : { secret },
+      readOnly: mcpReadOnly,
     });
     reply.raw.on("close", () => {
       transport.close();
