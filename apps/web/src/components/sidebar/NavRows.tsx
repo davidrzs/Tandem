@@ -101,11 +101,25 @@ export function WorkspaceSwitcher({
 
 /** Inbox nav entry with a live unread badge (polled — notifications have no
  * push channel; the count also refreshes on window focus). */
-export function InboxNavRow({ onOpen }: { onOpen: () => void }) {
+export function InboxNavRow({ onOpen, compact = false }: { onOpen: () => void; compact?: boolean }) {
   const unread = trpc.notifications.unreadCount.useQuery(undefined, {
     refetchInterval: 60_000,
   });
   const count = unread.data ?? 0;
+  if (compact) {
+    return (
+      <button
+        type="button"
+        className="row-action inbox-icon-btn"
+        title={count > 0 ? `Inbox (${count} unread)` : "Inbox"}
+        aria-label={count > 0 ? `Inbox (${count} unread)` : "Inbox"}
+        onClick={onOpen}
+      >
+        <Icon name="bell" size={15} />
+        {count > 0 && <span className="inbox-dot" aria-hidden="true" />}
+      </button>
+    );
+  }
   return (
     <button type="button" className="nav-row" onClick={onOpen}>
       <Icon name="bell" />

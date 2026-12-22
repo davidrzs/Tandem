@@ -253,6 +253,13 @@
       "when": 1795521731040,
       "tag": "0035_collections_admin_only",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1798000000000,
+      "tag": "0036_project_access_links",
+      "breakpoints": true
     }
   ]
 }

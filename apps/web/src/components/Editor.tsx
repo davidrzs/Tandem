@@ -9,10 +9,8 @@ import { trpc } from "../trpc.js";
 import { Breadcrumbs } from "./Breadcrumbs.js";
 import { RowMenu } from "./Modal.js";
 import { CommentsPanel } from "./CommentsPanel.js";
-import { MarginComments } from "./MarginComments.js";
 import { HistoryPanel } from "./HistoryPanel.js";
 import { ReadOnlyDoc } from "./ReadOnlyDoc.js";
-import { TocRail } from "./TocRail.js";
 import { authorColor, authorKey } from "./colors.js";
 import { FindBar } from "./FindBar.js";
 import { Icon } from "./Icon.js";
@@ -23,7 +21,7 @@ import { mentionHighlightKey } from "./mention-highlight.js";
 import { timeAgo } from "./time.js";
 import { TagBar } from "./TagBar.js";
 import { SubPages } from "./DocOutline.js";
-import { PropertiesPanel, TemplateDefaultsPanel, TypeMenu } from "./PropertiesPanel.js";
+import { PropertiesPanel, TemplateDefaultsPanel } from "./PropertiesPanel.js";
 import { useAppContext } from "../App.js";
 import { friendlyError } from "../errors.js";
 import { BlockInserter } from "./editor/BlockInserter.js";
@@ -51,9 +49,6 @@ async function uploadAndInsert(view: EditorView, file: File, docId: string) {
   const node = view.state.schema.nodes.image!.create({ src: url });
   view.dispatch(view.state.tr.replaceSelectionWith(node).scrollIntoView());
 }
-
-/** Room a margin comment needs to the right of the text: gap, card, edge. */
-const MARGIN_NEEDS = 36 + 248 + 20;
 
 /** Put the caret at the start or end of `editor` and focus it now. TipTap's
  * focus command waits a frame, and keys typed meanwhile land in the editor
@@ -87,7 +82,7 @@ export function Editor({
   const [searchParams] = useSearchParams();
   const commentTarget = searchParams.get("comment");
   const historyTarget = searchParams.get("history");
-  const taskTarget = searchParams.get("task");
+  const [addingTag, setAddingTag] = useState(false);
   // Metadata only — the body arrives over Yjs, so we don't fetch it here.
   const doc = trpc.documents.getMeta.useQuery({ id: docId });
   const tagOptions = trpc.documents.listTags.useQuery();
@@ -279,21 +274,6 @@ export function Editor({
   const pageMounted = !!doc.data;
   const docPageRef = useRef<HTMLDivElement>(null);
   const proseFrameRef = useRef<HTMLDivElement>(null);
-  const [marginRoom, setMarginRoom] = useState(false);
-  useEffect(() => {
-    const frame = proseFrameRef.current;
-    const main = frame?.closest(".main");
-    if (!frame || !main) return;
-    const check = () =>
-      setMarginRoom(
-        main.getBoundingClientRect().right - frame.getBoundingClientRect().right >= MARGIN_NEEDS,
-      );
-    const observer = new ResizeObserver(check);
-    observer.observe(main);
-    observer.observe(frame);
-    check();
-    return () => observer.disconnect();
-  }, [pageMounted]);
 
   // While the reader types, the header steps back; moving the pointer brings
   // it back. A class toggle, not state: keystrokes must not re-render this.
@@ -318,10 +298,9 @@ export function Editor({
     if (!editor || !members.data) return;
     editor.view.dispatch(editor.state.tr.setMeta(mentionHighlightKey, true));
   }, [editor, members.data]);
-  // Open threads sit in the page's right margin when it has room for them and
-  // no panel is using that side; otherwise they live in the comments panel.
-  const inMarginRef = useRef(false);
-  const inMargin = useCallback(() => inMarginRef.current, []);
+  // Comments always live in the calm slide-over panel on demand (never cluttering
+  // the right margin by default).
+  const inMargin = useCallback(() => false, []);
   const { startComment, jumpToComment } = useCommentNavigation({
     editor,
     ydoc,
@@ -335,45 +314,6 @@ export function Editor({
     inMargin,
   });
 
-  const handledTaskTarget = useRef<string | null>(null);
-  useEffect(() => {
-    if (!taskTarget || !editor || !synced || handledTaskTarget.current === taskTarget) return;
-    const selectTask = () => {
-      let matchFrom = -1;
-      let matchTo = -1;
-      editor.state.doc.descendants((node, pos) => {
-        if (matchFrom >= 0 || node.type.name !== "taskItem") return;
-        if (node.textContent.trim() === taskTarget.trim()) {
-          // taskItem -> paragraph -> text: two positions enter the inline
-          // content. Select only its text, not the surrounding list structure.
-          matchFrom = pos + 2;
-          matchTo = Math.min(pos + node.nodeSize - 2, matchFrom + node.textContent.length);
-        }
-      });
-      if (matchFrom < 0) return false;
-      handledTaskTarget.current = taskTarget;
-      // Focus as well: ProseMirror only writes the browser selection for a
-      // focused view, so without it the jump lands but shows nothing.
-      editor
-        .chain()
-        .setTextSelection({ from: matchFrom, to: matchTo })
-        .focus()
-        .scrollIntoView()
-        .run();
-      return true;
-    };
-    // The CRDT body reaches ProseMirror after the provider reports "synced",
-    // so a link opened cold has nothing to match on the first pass.
-    if (selectTask()) return;
-    const onUpdate = () => {
-      if (selectTask()) editor.off("update", onUpdate);
-    };
-    editor.on("update", onUpdate);
-    return () => {
-      editor.off("update", onUpdate);
-    };
-  }, [editor, synced, taskTarget]);
-
   const openThreadCount = commentItems.filter((c) => !c.parentId && !c.resolvedAt).length;
 
   // --- history / blame view ---
@@ -382,8 +322,6 @@ export function Editor({
 
   // --- version snapshots + preview ---
   const { versions, previewId, setPreviewId, preview, restore } = useSnapshots(docId, rail);
-  const marginMode = marginRoom && rail === null && previewId === null;
-  inMarginRef.current = marginMode;
   const submitPending = (body: string) => {
     const anchors = pending;
     setPending(null);
@@ -482,11 +420,6 @@ export function Editor({
           <Icon name="sidebar" size={16} />
         </button>
         <Breadcrumbs docId={docId} collectionId={doc.data.collectionId} currentTitle={title} />
-        {doc.data.origin?.templateName && (
-          <span className="doc-origin" title={`Created from the template "${doc.data.origin.templateName}"`}>
-            From template {doc.data.origin.templateName}
-          </span>
-        )}
         <div className="doc-bar-actions">
           {!canEdit && <span className="save-state">Read only</span>}
           {/* All well is a quiet dot; only trouble earns words. */}
@@ -497,49 +430,43 @@ export function Editor({
             <span className="status-dot" />
             {status.tone === "ok" ? <span className="sr-only">{status.label}</span> : ` ${status.label}`}
           </span>
-          <span className="tool-divider" />
-          {canEdit && (
-            <TypeMenu
-              docId={docId}
-              workspaceId={workspaceId}
-              collectionId={doc.data.collectionId}
-              typeId={template ? template.typeId : doc.data.typeId}
-              templateId={template?.id ?? null}
-              canDefine={canDefine}
-              onAttached={() => setPropertiesOpen(true)}
-            />
-          )}
           <button type="button"
             className={"tool-btn" + (openThreadCount > 0 ? "" : " icon-only") + (rail === "comments" ? " active" : "")}
             aria-label={openThreadCount > 0 ? `Comments (${openThreadCount})` : "Comments"}
-            title="All comments, including resolved"
+            title="Comments"
             onClick={() => setRail((r) => (r === "comments" ? null : "comments"))}
           >
-            <Icon name="comment" size={16} />
+            <Icon name="comment" size={15} />
             {openThreadCount > 0 && <RollingNumber value={openThreadCount} />}
-          </button>
-          <button type="button"
-            className={"tool-btn icon-only" + (findOpen ? " active" : "")}
-            aria-label="Find"
-            title={`Find in document (${MOD_LABEL}+F)`}
-            onClick={() => setFindOpen((f) => !f)}
-          >
-            <Icon name="search" size={16} />
           </button>
           <button type="button"
             className={"tool-btn icon-only" + (blameOn ? " active" : "")}
             aria-label="History"
-            title="Edit history: who wrote each part, and when"
+            title="Edit history & authorship"
             onClick={() => {
               setOnlySession(null);
               setRail((r) => (r === "history" ? null : "history"));
             }}
           >
-            <Icon name="restore" size={16} />
+            <Icon name="restore" size={15} />
           </button>
           <RowMenu
             title="Document actions"
             items={[
+              {
+                label: "Find in page",
+                icon: "search" as const,
+                onClick: () => setFindOpen(true),
+              },
+              ...(canEdit
+                ? [
+                    {
+                      label: "Add tag",
+                      icon: "plus" as const,
+                      onClick: () => setAddingTag(true),
+                    },
+                  ]
+                : []),
               {
                 label: isFavorite ? "Remove from favorites" : "Add to favorites",
                 icon: "star" as const,
@@ -567,31 +494,28 @@ export function Editor({
             ]}
           />
           {peers.length > 0 && (
-            <>
-              <span className="tool-divider" />
-              <span
-                className="presence"
-                title={`${peers.map((p) => p.name).join(", ")} ${peers.length === 1 ? "is" : "are"} here`}
-              >
-                <span className="presence-stack">
-                  {peers.slice(0, 4).map((p) => (
-                    <span
-                      key={p.clientId}
-                      className="presence-avatar"
-                      style={{ background: p.color }}
-                    >
-                      {p.name.slice(0, 1).toUpperCase()}
-                    </span>
-                  ))}
-                  {peers.length > 4 && <span className="presence-more">+{peers.length - 4}</span>}
-                </span>
-                <span className="sr-only">{peers.length} editing</span>
+            <span
+              className="presence"
+              title={`${peers.map((p) => p.name).join(", ")} ${peers.length === 1 ? "is" : "are"} here`}
+            >
+              <span className="presence-stack">
+                {peers.slice(0, 4).map((p) => (
+                  <span
+                    key={p.clientId}
+                    className="presence-avatar"
+                    style={{ background: p.color }}
+                  >
+                    {p.name.slice(0, 1).toUpperCase()}
+                  </span>
+                ))}
+                {peers.length > 4 && <span className="presence-more">+{peers.length - 4}</span>}
               </span>
-            </>
+              <span className="sr-only">{peers.length} editing</span>
+            </span>
           )}
           <button type="button"
             className="btn primary share-btn"
-            title="Pages share with their collection"
+            title="Share this project"
             onClick={() => openShare(doc.data!.collectionId)}
           >
             Share
@@ -732,7 +656,6 @@ export function Editor({
           </div>
         </BubbleMenu>
       )}
-      <TocRail editor={editor} hidden={rail !== null || previewId !== null} />
       <div className="editor">
       {findOpen && editor && (
         <FindBar
@@ -751,13 +674,17 @@ export function Editor({
       >
         Updated {timeAgo(doc.data.updatedAt)}
       </div>
-      <TagBar
-        tags={doc.data.tags}
-        canEdit={canEdit}
-        suggestions={tagOptions.data?.map((t) => t.tag) ?? []}
-        onChange={(tags) => update.mutate({ id: docId, tags })}
-        onTagClick={(tag) => openSearch(`#${tag} `)}
-      />
+      {(doc.data.tags.length > 0 || addingTag) && (
+        <TagBar
+          tags={doc.data.tags}
+          canEdit={canEdit}
+          suggestions={tagOptions.data?.map((t) => t.tag) ?? []}
+          startAdding={addingTag}
+          onAddingDone={() => setAddingTag(false)}
+          onChange={(tags) => update.mutate({ id: docId, tags })}
+          onTagClick={(tag) => openSearch(`#${tag} `)}
+        />
+      )}
       {template ? (
         <TemplateDefaultsPanel
           template={template}
@@ -765,7 +692,7 @@ export function Editor({
           canDefine={canDefine}
           searchDocs={searchDocs}
         />
-      ) : (
+      ) : doc.data.typeId ? (
         <PropertiesPanel
           docId={docId}
           workspaceId={workspaceId}
@@ -779,8 +706,7 @@ export function Editor({
           synced={synced}
           disconnected={connection === "offline"}
         />
-      )}
-      <SubPages docId={docId} collectionId={doc.data.collectionId} canEdit={canEdit} />
+      ) : null}
       {previewId !== null && (
         <div className="preview-banner">
           <span>
@@ -815,26 +741,6 @@ export function Editor({
       >
         <EditorContent className="prose" editor={editor} />
         {editor && canEdit && <BlockInserter editor={editor} frame={proseFrameRef} />}
-        {editor && marginMode && (
-          <MarginComments
-            editor={editor}
-            ydoc={ydoc}
-            frame={proseFrameRef}
-            comments={commentItems}
-            pending={pending}
-            activeId={activeCommentId}
-            meId={user?.id ?? null}
-            canEdit={canEdit}
-            onOpen={jumpToComment}
-            onSubmit={submitPending}
-            onCancelPending={() => setPending(null)}
-            onReply={(parentId, body) =>
-              void createComment.mutateAsync({ documentId: docId, body, parentId })
-            }
-            onResolve={(id, resolved) => resolveComment.mutateAsync({ id, resolved })}
-            onDelete={(id) => void deleteComment.mutateAsync({ id })}
-          />
-        )}
       </div>
       {previewId !== null &&
         (preview.data ? (
@@ -842,6 +748,7 @@ export function Editor({
         ) : (
           <div className="empty"><span className="shimmer">Loading version…</span></div>
         ))}
+      <SubPages docId={docId} collectionId={doc.data.collectionId} canEdit={canEdit} />
       {(backlinks.data?.length ?? 0) > 0 && (
         <div className="backlinks">
           <h3>Linked from</h3>

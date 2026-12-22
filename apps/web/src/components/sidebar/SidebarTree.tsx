@@ -14,34 +14,25 @@ export function SidebarTree({
   loading,
   onNewCollection,
   ...props
-}: SidebarTreeProps & { loading: boolean; onNewCollection: () => void }) {
+}: SidebarTreeProps & { loading: boolean; onNewCollection?: (() => void) | undefined }) {
   const model = useSidebarTree(props);
   const { tree } = model;
-  const container = tree.getContainerProps("Collections");
+  const container = tree.getContainerProps("Files");
   return (
     <div className="section">
       <div className="section-title tree-toolbar">
-        <span>Collections</span>
-        <span className="toolbar-actions">
-          <button type="button"
-            className="row-action on-hover"
-            title="Reveal active document" aria-label="Reveal active document"
-            disabled={!model.canRevealActive}
-            onClick={() => void model.revealActive()}
-          >
-            <Icon name="locate" />
-          </button>
-          <button type="button" className="row-action on-hover" title="Collapse all" aria-label="Collapse all" onClick={model.collapseAll}>
-            <Icon name="collapse" />
-          </button>
-          <button type="button" className="row-action" title="New collection" aria-label="New collection" onClick={onNewCollection}>
-            <Icon name="plus" />
-          </button>
-        </span>
+        <span>Projects</span>
+        {onNewCollection && (
+          <span className="toolbar-actions">
+            <button type="button" className="row-action" title="New project" aria-label="New project" onClick={onNewCollection}>
+              <Icon name="plus" size={14} />
+            </button>
+          </span>
+        )}
       </div>
       {loading && <div className="side-note"><span className="shimmer">Loading…</span></div>}
       {!loading && props.collections.length === 0 && (
-        <div className="side-note">No collections yet — create one.</div>
+        <div className="side-note">No projects yet.</div>
       )}
       <SidebarTreeContext.Provider value={model}>
         <div

@@ -6,6 +6,10 @@ import { eq } from "drizzle-orm";
 import { SYSTEM, user as userTable, type Database } from "@tandem/db";
 import { InstanceService, SettingsService, WorkspaceService } from "@tandem/core";
 import {
+  PROJECT_LINK_PROVISION_HEADER,
+  verifyProvisionProof,
+} from "./project-links.js";
+import {
   consumeInstanceInvite,
   INVITE_TOKEN_HEADER,
   reconcileBootstrapAdmin,
@@ -131,6 +135,17 @@ export function createAuth(db: Database, mailer?: Mailer | null) {
           // so that the admin is the one who creates accounts.
           before: async (userData, ctx) => {
             if (ctx?.path === "/admin/create-user") return;
+            const secret = process.env.BETTER_AUTH_SECRET ?? "";
+            if (
+              secret &&
+              verifyProvisionProof(
+                secret,
+                userData.email,
+                ctx?.headers?.get(PROJECT_LINK_PROVISION_HEADER),
+              )
+            ) {
+              return { data: { role: "user" } };
+            }
             const token =
               ctx?.headers?.get(INVITE_TOKEN_HEADER) ?? undefined;
             const { role } = await registrationRole(db, userData.email, token);
@@ -140,15 +155,25 @@ export function createAuth(db: Database, mailer?: Mailer | null) {
           // the instance invite that admitted them (single-use). Workspace
           // invites stay pending here — acceptInvite consumes them on join.
           after: async (user, ctx) => {
-            await new WorkspaceService(db, SYSTEM).provisionForUser(user.id, {
-              name: `${user.name || "Personal"} workspace`,
-              slug: `ws-${user.id}`,
-            });
+            const secret = process.env.BETTER_AUTH_SECRET ?? "";
+            const isAccessKeyUser =
+              !!secret &&
+              verifyProvisionProof(
+                secret,
+                user.email,
+                ctx?.headers?.get(PROJECT_LINK_PROVISION_HEADER),
+              );
+            if (!isAccessKeyUser) {
+              await new WorkspaceService(db, SYSTEM).provisionForUser(user.id, {
+                name: `${user.name || "Personal"} workspace`,
+                slug: `ws-${user.id}`,
+              });
+            }
             const token = ctx?.headers?.get(INVITE_TOKEN_HEADER);
             if (token) await consumeInstanceInvite(db, token, user.id);
             // Bootstrap admins only (plain signup, no invite): converge a
             // concurrent double-bootstrap to a single admin.
-            if (user.role === "admin" && !token && ctx?.path === "/sign-up/email") {
+            if (user.role === "admin" && !token && !isAccessKeyUser && ctx?.path === "/sign-up/email") {
               await reconcileBootstrapAdmin(db, user.id);
             }
           },

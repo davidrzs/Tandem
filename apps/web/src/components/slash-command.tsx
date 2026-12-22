@@ -1,8 +1,6 @@
 import { Extension, type Editor, type Range } from "@tiptap/core";
 import { TextSelection } from "@tiptap/pm/state";
 import Suggestion from "@tiptap/suggestion";
-import { LIVE_SECTION_QUERIES } from "@tandem/editor";
-import { LIVE_SECTION_LABELS } from "./live-section-node.js";
 import { suggestionRender } from "./suggestion-menu.js";
 
 interface SlashItem {
@@ -17,7 +15,7 @@ const ITEMS: SlashItem[] = [
   { title: "Heading 3", hint: "###", run: (e, r) => e.chain().focus().deleteRange(r).setNode("heading", { level: 3 }).run() },
   { title: "Bullet list", hint: "-", run: (e, r) => e.chain().focus().deleteRange(r).toggleBulletList().run() },
   { title: "Numbered list", hint: "1.", run: (e, r) => e.chain().focus().deleteRange(r).toggleOrderedList().run() },
-  { title: "To-do list", hint: "[ ]", run: (e, r) => e.chain().focus().deleteRange(r).toggleTaskList().run() },
+  { title: "Checklist", hint: "[ ]", run: (e, r) => e.chain().focus().deleteRange(r).toggleTaskList().run() },
   { title: "Code block", hint: "```", run: (e, r) => e.chain().focus().deleteRange(r).toggleCodeBlock().run() },
   { title: "Table", hint: "▦", run: (e, r) => e.chain().focus().deleteRange(r).insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run() },
   { title: "Quote", hint: ">", run: (e, r) => e.chain().focus().deleteRange(r).toggleBlockquote().run() },
@@ -51,13 +49,6 @@ const ITEMS: SlashItem[] = [
     },
   },
   { title: "Divider", hint: "---", run: (e, r) => e.chain().focus().deleteRange(r).setHorizontalRule().run() },
-  ...LIVE_SECTION_QUERIES.map(
-    (query): SlashItem => ({
-      title: LIVE_SECTION_LABELS[query],
-      hint: "live",
-      run: (e, r) => e.chain().focus().deleteRange(r).insertContent({ type: "liveSection", attrs: { query } }).run(),
-    }),
-  ),
 ];
 
 export const SlashCommand = Extension.create({

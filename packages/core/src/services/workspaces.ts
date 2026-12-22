@@ -1,6 +1,6 @@
 import { ForbiddenError, InvalidInputError } from "../errors.js";
 import { randomBytes } from "node:crypto";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import {
   runAsActor,
   SYSTEM,
@@ -44,6 +44,22 @@ export class WorkspaceService {
   /** Workspaces the actor belongs to (RLS-scoped for user actors). */
   async listMine(): Promise<Workspace[]> {
     return this.exec((db) => db.select().from(workspaces).orderBy(workspaces.name));
+  }
+
+  async listMineWithPermissions() {
+    const userId = this.userId();
+    return this.exec((db) =>
+      db.select({
+        ...getTableColumns(workspaces),
+        canCreateProject: sql<boolean>`${workspaceMembers.role} <> 'guest'`,
+      })
+        .from(workspaces)
+        .innerJoin(workspaceMembers, and(
+          eq(workspaceMembers.workspaceId, workspaces.id),
+          eq(workspaceMembers.userId, userId),
+        ))
+        .orderBy(workspaces.name),
+    );
   }
 
   /** Create workspace + owner membership for the given user (system). */

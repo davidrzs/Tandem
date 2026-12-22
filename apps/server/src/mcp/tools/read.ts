@@ -260,9 +260,9 @@ export function registerReadTools(server: McpServer, ctx: ToolContext): void {
   );
 }
 
-/** Archive, tag, backlink, member, and task listings. */
+/** Archive, tag, backlink, and member listings. */
 export function registerDiscoveryTools(server: McpServer, ctx: ToolContext): void {
-  const { documents, documentTree, documentQueries, workspaces, documentUrl, publicDoc } = ctx;
+  const { documents, documentTree, documentQueries, workspaces, publicDoc } = ctx;
 
   server.registerTool(
     "list_archived",
@@ -307,66 +307,12 @@ export function registerDiscoveryTools(server: McpServer, ctx: ToolContext): voi
       title: "List workspace members",
       description:
         "Members of a workspace with their @handle (the email local part) — " +
-        "use handles to assign tasks (`- [ ] @handle …`) or mention people.",
+        "use handles to mention people (`@handle`).",
       inputSchema: { workspaceId: z.string().uuid() },
     },
     async ({ workspaceId }) => {
       const members = await workspaces.members(workspaceId);
       return json(members.map((m) => ({ ...m, handle: m.email.split("@")[0] })));
-    },
-  );
-
-  server.registerTool(
-    "my_tasks",
-    {
-      title: "My tasks",
-      description:
-        "To-do items assigned to the user you act for (checkbox items " +
-        "mentioning their @handle), each pointing at its document.",
-      inputSchema: {},
-    },
-    async () =>
-      json(
-        (await documentQueries.listMyTodos()).map((task) => ({
-          ...task,
-          url: documentUrl(task.documentId),
-        })),
-      ),
-  );
-
-  server.registerTool(
-    "open_tasks",
-    {
-      title: "Open tasks",
-      description:
-        "Unchecked task items, each with its document and a stable blockId. " +
-        "Give exactly one of: documentId (that page), subtreeOf (that page and " +
-        "everything under it), or previousSiblingOf (the page before it in its " +
-        "series: same parent and type, ordered by the type's first date, e.g. " +
-        "the previous meeting).",
-      inputSchema: {
-        documentId: z.string().uuid().optional(),
-        subtreeOf: z.string().uuid().optional(),
-        previousSiblingOf: z.string().uuid().optional(),
-      },
-    },
-    async ({ documentId, subtreeOf, previousSiblingOf }) => {
-      const given = [documentId, subtreeOf, previousSiblingOf].filter((id) => id !== undefined);
-      if (given.length !== 1) {
-        return toolError("give exactly one of documentId, subtreeOf or previousSiblingOf");
-      }
-      const scope = documentId
-        ? { documentId }
-        : subtreeOf
-          ? { subtreeOf }
-          : { previousSiblingOf: previousSiblingOf! };
-      try {
-        const tasks = await documentQueries.openTasks(scope);
-        return json(tasks.map((task) => ({ ...task, url: documentUrl(task.documentId) })));
-      } catch (error) {
-        if (error instanceof NotFoundError) return notFound("document");
-        throw error;
-      }
     },
   );
 }

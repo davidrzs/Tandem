@@ -6,7 +6,6 @@ import { Icon } from "../Icon.js";
 import { RowMenu } from "../Modal.js";
 import { OverflowTooltip } from "../OverflowTooltip.js";
 import { displayTitle } from "../outline.js";
-import { NewPageMenu } from "../TemplateMenus.js";
 import type { SidebarNode } from "./sidebarIndex.js";
 import { toggle, treeRowProps, useSidebarTreeContext } from "./useSidebarTree.js";
 
@@ -62,14 +61,8 @@ function CollectionRow({ item, node }: RowProps<"collection">) {
         className={cx("collection-row tree-row", expanded && "open", item.isUnorderedDragTarget() && "drop-into")}
       >
         <button type="button" className="collection-name" tabIndex={-1} onClick={() => toggle(item)}>
-          {/* The tile names the collection at rest; pointing at the row swaps
-              it for the fold chevron. */}
-          <span className="coll-mark">
-            <span className="coll-tile" data-tone={collectionTone(c.id)} aria-hidden="true">
-              {c.name.trim().slice(0, 1).toUpperCase()}
-            </span>
-            <Icon name="chevron" size={14} className={"twist" + (expanded ? " open" : "")} />
-          </span>
+          <Icon name="chevron" size={11} className={"twist" + (expanded ? " open" : "")} />
+          <Icon name="folder" size={15} className="tree-folder-icon" data-tone={collectionTone(c.id)} />
           <OverflowTooltip text={c.name}>
             <span className="collection-label">{c.name}</span>
           </OverflowTooltip>
@@ -79,20 +72,11 @@ function CollectionRow({ item, node }: RowProps<"collection">) {
             <button type="button"
               className="row-action"
               tabIndex={-1}
-              title="New document" aria-label="New document"
+              title="New page" aria-label="New page"
               onClick={() => void actions.newDoc(c.id)}
             >
-              <Icon name="plus" />
+              <Icon name="plus" size={14} />
             </button>
-          )}
-          {c.writable && (
-            <NewPageMenu
-              workspaceId={c.workspaceId}
-              collectionId={c.id}
-              className="row-action"
-              tabIndex={-1}
-              onPick={(templateId) => void actions.newDoc(c.id, undefined, templateId)}
-            />
           )}
           <RowMenu
             open={menuFor === node.id}
@@ -160,33 +144,27 @@ function DocRow({ item, node }: RowProps<"doc">) {
       aria-current={active ? "page" : undefined}
     >
       <Twist item={item} />
+      <Icon
+        name={item.isFolder() ? "folder" : "page"}
+        size={13}
+        className="tree-file-icon"
+      />
       <OverflowTooltip text={title}>
         <span className="doc-title">{title}</span>
       </OverflowTooltip>
-      {template && <span className="template-badge">Template</span>}
       {node.writable && (
         <span className="row-actions">
           <button type="button"
             className="row-action"
             tabIndex={-1}
-            title="New sub-document" aria-label="New sub-document"
+            title="New subpage" aria-label="New subpage"
             onClick={(e) => {
               e.preventDefault();
               void actions.newDoc(node.collectionId, node.id);
             }}
           >
-            <Icon name="plus" />
+            <Icon name="plus" size={14} />
           </button>
-          {workspaceId && (
-            <NewPageMenu
-              workspaceId={workspaceId}
-              collectionId={node.collectionId}
-              parentDocumentId={node.id}
-              className="row-action"
-              tabIndex={-1}
-              onPick={(templateId) => void actions.newDoc(node.collectionId, node.id, templateId)}
-            />
-          )}
           <RowMenu
             open={menuFor === node.id}
             onOpenChange={(open) => setMenuFor(open ? node.id : null)}

@@ -109,9 +109,9 @@ export function Sidebar({
   const newCollection = () =>
     setDialog(
       <PromptDialog
-        title="New collection"
+        title="New project"
         label="Name"
-        submitLabel="Create collection"
+        submitLabel="Create project"
         placeholder="e.g. Research notes"
         onClose={closeDialog}
         onSubmit={(name) =>
@@ -153,20 +153,19 @@ export function Sidebar({
         onNew={newWorkspace}
       />
 
-      <button type="button" className="side-search" onClick={onOpenSearch}>
-        <Icon name="search" />
-        <span>Search</span>
-        <kbd>⌘K</kbd>
-      </button>
-
-      <nav className="side-nav">
+      <nav className="side-nav outline-nav">
         <Link
-          className={"nav-row" + (activeDocId || activeCollectionId ? "" : " active")}
+          className={"nav-row" + (!activeDocId && !activeCollectionId ? " active" : "")}
           to="/"
         >
-          <Icon name="home" />
-          Home
+          <Icon name="home" size={15} />
+          <span>Home</span>
         </Link>
+        <button type="button" className="nav-row" onClick={onOpenSearch}>
+          <Icon name="search" size={15} />
+          <span>Search</span>
+          <kbd className="nav-kbd">⌘K</kbd>
+        </button>
         <InboxNavRow onOpen={onOpenInbox} />
       </nav>
 
@@ -180,7 +179,7 @@ export function Sidebar({
           collections={collections}
           activeDocId={activeDocId}
           activeCollectionId={activeCollectionId}
-          onNewCollection={newCollection}
+          onNewCollection={workspaces.find((ws) => ws.id === workspaceId)?.canCreateProject ? newCollection : undefined}
           onShareCollection={onShareCollection}
           onError={setError}
           setDialog={setDialog}

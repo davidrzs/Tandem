@@ -99,7 +99,11 @@ export class CollectionService {
           .returning();
         return row!;
       } catch (err) {
-        if (postgresError(err)?.code !== "23505") throw err;
+        const code = postgresError(err)?.code;
+        if (code === "42501") {
+          throw new ForbiddenError("You don't have permission to create projects in this workspace.");
+        }
+        if (code !== "23505") throw err;
         throw Object.assign(
           new Error(`a collection with slug "${input.slug}" already exists in this workspace`),
           { code: "23505" },

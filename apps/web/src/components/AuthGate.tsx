@@ -86,7 +86,6 @@ function AuthForm({ onTwoFactorRequired }: { onTwoFactorRequired: () => void }) 
     <div className="auth-screen">
       <form className="auth-card" onSubmit={submit}>
         <Wordmark name={instance?.instanceName || "Tandem"} />
-        <p className="auth-tagline">The wiki that knows who wrote what.</p>
         <h1>
           {showForgot ? "Reset your password" : showSignup ? "Create your account" : "Sign in"}
         </h1>

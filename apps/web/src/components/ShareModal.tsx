@@ -1,13 +1,23 @@
-import { useState } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { CollectionInfo } from "../App.js";
-import { friendlyError } from "../errors.js";
-import { trpc } from "../trpc.js";
+import { authorColor, authorKey } from "./colors.js";
 import { Icon } from "./Icon.js";
 import { Modal } from "./Modal.js";
+import { useToast } from "./toast.js";
+
+interface SharedMember {
+  userId: string;
+  name: string;
+  email: string;
+  role: "read" | "read_write";
+  joinUrl: string | null;
+  createdAt: string;
+}
 
 /**
- * Per-collection access: the workspace-wide default role plus explicit
- * user/group grants. Backend enforcement is RLS; this is just the dial.
+ * Whole-project sharing: add a person by name (and optional email) to get a
+ * personal 1-click sign-in link backed by a real Tandem account scoped ONLY to
+ * this project.
  */
 export function ShareModal({
   collection,
@@ -16,150 +26,250 @@ export function ShareModal({
   collection: CollectionInfo;
   onClose: () => void;
 }) {
-  const utils = trpc.useUtils();
+  const toast = useToast();
+  const [members, setMembers] = useState<SharedMember[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [forbidden, setForbidden] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
 
-  const permissions = trpc.collections.permissions.useQuery({ id: collection.id });
-  const members = trpc.workspaces.members.useQuery({
-    workspaceId: collection.workspaceId,
-  });
-  const groups = trpc.groups.list.useQuery({ workspaceId: collection.workspaceId });
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [role, setRole] = useState<"read" | "read_write">("read_write");
+  const [lastLink, setLastLink] = useState<{ name: string; url: string } | null>(null);
 
-  const setDefaultRole = trpc.collections.setDefaultRole.useMutation();
-  const grant = trpc.collections.grant.useMutation();
-  const revoke = trpc.collections.revoke.useMutation();
-
-  const [principal, setPrincipal] = useState("");
-  const [role, setRole] = useState<"read" | "read_write">("read");
-
-  const run = async (fn: () => Promise<unknown>) => {
+  const load = useCallback(async () => {
+    setLoading(true);
     setError(null);
     try {
-      await fn();
-      await Promise.all([
-        utils.collections.permissions.invalidate({ id: collection.id }),
-        utils.collections.list.invalidate(),
-      ]);
+      const res = await fetch(`/api/projects/${collection.id}/links`, {
+        credentials: "include",
+      });
+      if (res.status === 403) {
+        setForbidden(true);
+        return;
+      }
+      if (!res.ok) throw new Error("Couldn't load sharing settings");
+      const data = (await res.json()) as { members: SharedMember[] };
+      setMembers(data.members);
     } catch (e) {
-      setError(friendlyError(e));
+      setError(e instanceof Error ? e.message : "Couldn't load sharing settings");
+    } finally {
+      setLoading(false);
+    }
+  }, [collection.id]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const copyLink = async (url: string, label = "Invite link copied") => {
+    try {
+      await navigator.clipboard.writeText(url);
+      toast(label);
+    } catch {
+      toast("Couldn't copy automatically — copy the link below", "danger");
     }
   };
 
-  const principalName = (type: string, id: string): string => {
-    if (type === "user") {
-      const m = (members.data ?? []).find((m) => m.userId === id);
-      return m ? `${m.name} (${m.email})` : id;
+  const handleAdd = async (e: FormEvent) => {
+    e.preventDefault();
+    if (!name.trim()) return;
+    setBusy(true);
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${collection.id}/links`, {
+        method: "POST",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          ...(email.trim() ? { email: email.trim() } : {}),
+          role,
+        }),
+      });
+      const data = (await res.json()) as { member?: SharedMember; error?: string };
+      if (!res.ok || !data.member) {
+        throw new Error(data.error ?? "Couldn't add person");
+      }
+      setName("");
+      setEmail("");
+      if (data.member.joinUrl) {
+        setLastLink({ name: data.member.name, url: data.member.joinUrl });
+        void copyLink(data.member.joinUrl, `1-click link copied for ${data.member.name}`);
+      } else {
+        toast(`Shared with ${data.member.name}`);
+      }
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't add person");
+    } finally {
+      setBusy(false);
     }
-    const g = (groups.data ?? []).find((g) => g.id === id);
-    return g ? `${g.name} (group)` : `${id} (group)`;
   };
 
-  // Only admins/owners may read grants; a FORBIDDEN error here means the
-  // viewer can't manage sharing at all.
-  const canManage = !permissions.error;
+  const handleRoleChange = async (userId: string, nextRole: "read" | "read_write") => {
+    setError(null);
+    try {
+      const res = await fetch(`/api/projects/${collection.id}/links/${encodeURIComponent(userId)}`, {
+        method: "PATCH",
+        credentials: "include",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ role: nextRole }),
+      });
+      if (!res.ok) throw new Error("Couldn't update role");
+      setMembers((prev) => prev.map((m) => (m.userId === userId ? { ...m, role: nextRole } : m)));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't update role");
+    }
+  };
+
+  const handleRemove = async (member: SharedMember) => {
+    setError(null);
+    try {
+      const res = await fetch(
+        `/api/projects/${collection.id}/links/${encodeURIComponent(member.userId)}`,
+        { method: "DELETE", credentials: "include" },
+      );
+      if (!res.ok) throw new Error("Couldn't remove access");
+      setMembers((prev) => prev.filter((m) => m.userId !== member.userId));
+      if (lastLink?.name === member.name) setLastLink(null);
+      toast(`Removed ${member.name}`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : "Couldn't remove access");
+    }
+  };
 
   return (
     <Modal title={`Share "${collection.name}"`} onClose={onClose}>
-      {!canManage ? (
+      {forbidden ? (
         <p className="modal-note">
-          Only a workspace owner or admin can manage sharing for this collection.
+          Only a workspace owner or admin can manage sharing for this project.
         </p>
       ) : (
-        <>
-          <label className="field">
-            <span>Everyone in the workspace</span>
-            <select
-              value={collection.defaultRole}
-              onChange={(e) =>
-                void run(() =>
-                  setDefaultRole.mutateAsync({
-                    id: collection.id,
-                    role: e.target.value as "none" | "read" | "read_write",
-                  }),
-                )
-              }
-            >
-              <option value="read_write">Can edit</option>
-              <option value="read">Can view</option>
-              <option value="none">No access (invited people only)</option>
-            </select>
-          </label>
+        <div className="share-body">
+          <p className="share-intro">
+            Invite someone to <strong>this project only</strong>. They get a personal
+            1-click link — no password or sign-up needed, and your other projects stay private.
+          </p>
 
-          <h3>People and groups with explicit access</h3>
-          {permissions.isLoading && <p className="modal-note"><span className="shimmer">Loading…</span></p>}
-          {(permissions.data ?? []).length === 0 && !permissions.isLoading && (
-            <p className="modal-note">No explicit grants yet.</p>
-          )}
-          <ul className="grant-list">
-            {(permissions.data ?? []).map((p) => (
-              <li key={p.id}>
-                <span className="grant-who">
-                  {principalName(p.principalType, p.principalId)}
-                </span>
-                <span className="grant-role">
-                  {p.role === "read_write" ? "can edit" : "can view"}
-                </span>
-                <button type="button"
-                  className="row-action"
-                  title="Revoke" aria-label="Revoke"
-                  onClick={() =>
-                    void run(() =>
-                      revoke.mutateAsync({
-                        id: collection.id,
-                        principalType: p.principalType as "user" | "group",
-                        principalId: p.principalId,
-                      }),
-                    )
-                  }
+          <form className="share-form" onSubmit={handleAdd}>
+            <div className="share-form-row">
+              <input
+                type="text"
+                placeholder="Name (e.g. Prof. Müller)"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                required
+                autoFocus
+              />
+              <select
+                value={role}
+                aria-label="Access level"
+                onChange={(e) => setRole(e.target.value as "read" | "read_write")}
+              >
+                <option value="read_write">Can edit</option>
+                <option value="read">Can view</option>
+              </select>
+            </div>
+            <div className="share-form-row">
+              <input
+                type="email"
+                placeholder="Email (optional)"
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+              />
+              <button type="submit" className="btn primary" disabled={busy || !name.trim()}>
+                {busy ? "Adding…" : "Add & copy link"}
+              </button>
+            </div>
+          </form>
+
+          {lastLink && (
+            <div className="share-link-box">
+              <div className="share-link-label">
+                1-click link for <strong>{lastLink.name}</strong>
+              </div>
+              <div className="share-link-row">
+                <input
+                  type="text"
+                  readOnly
+                  value={lastLink.url}
+                  onFocus={(e) => e.currentTarget.select()}
+                />
+                <button
+                  type="button"
+                  className="btn"
+                  onClick={() => void copyLink(lastLink.url)}
                 >
-                  <Icon name="close" size={14} />
+                  Copy
                 </button>
-              </li>
-            ))}
-          </ul>
+              </div>
+            </div>
+          )}
 
-          <div className="grant-add">
-            <select value={principal} onChange={(e) => setPrincipal(e.target.value)}>
-              <option value="">Add a person or group…</option>
-              {(members.data ?? []).map((m) => (
-                <option key={m.userId} value={`user:${m.userId}`}>
-                  {m.name} ({m.email})
-                </option>
-              ))}
-              {(groups.data ?? []).map((g) => (
-                <option key={g.id} value={`group:${g.id}`}>
-                  {g.name} (group)
-                </option>
-              ))}
-            </select>
-            <select
-              value={role}
-              onChange={(e) => setRole(e.target.value as "read" | "read_write")}
-            >
-              <option value="read">Can view</option>
-              <option value="read_write">Can edit</option>
-            </select>
-            <button type="button"
-              className="btn primary"
-              disabled={!principal || grant.isPending}
-              onClick={() => {
-                const [type, id] = principal.split(/:(.*)/s) as [string, string];
-                void run(() =>
-                  grant.mutateAsync({
-                    id: collection.id,
-                    principalType: type as "user" | "group",
-                    principalId: id,
-                    role,
-                  }),
-                ).then(() => setPrincipal(""));
-              }}
-            >
-              Grant
-            </button>
+          {error && <div className="auth-error">{error}</div>}
+
+          <div className="share-list-wrap">
+            <h3>People with access</h3>
+            {loading ? (
+              <p className="modal-note">
+                <span className="shimmer">Loading…</span>
+              </p>
+            ) : members.length === 0 ? (
+              <p className="modal-note">Only workspace owners & admins can see this project so far.</p>
+            ) : (
+              <ul className="share-members">
+                {members.map((m) => (
+                  <li key={m.userId} className="share-member-row">
+                    <span
+                      className="share-avatar"
+                      style={{ background: authorColor(authorKey(m.userId, false)) }}
+                    >
+                      {m.name.slice(0, 1).toUpperCase()}
+                    </span>
+                    <span className="share-member-info">
+                      <strong>{m.name}</strong>
+                      {!m.email.endsWith("@tandem.local") && <span>{m.email}</span>}
+                    </span>
+                    <select
+                      className="share-role-select"
+                      value={m.role}
+                      aria-label={`Role for ${m.name}`}
+                      onChange={(e) =>
+                        void handleRoleChange(m.userId, e.target.value as "read" | "read_write")
+                      }
+                    >
+                      <option value="read_write">Can edit</option>
+                      <option value="read">Can view</option>
+                    </select>
+                    {m.joinUrl && (
+                      <button
+                        type="button"
+                        className="row-action"
+                        title="Copy 1-click link"
+                        aria-label={`Copy 1-click link for ${m.name}`}
+                        onClick={() => void copyLink(m.joinUrl!, `Copied link for ${m.name}`)}
+                      >
+                        <Icon name="share" size={14} />
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      className="row-action"
+                      title={`Remove ${m.name}`}
+                      aria-label={`Remove ${m.name}`}
+                      onClick={() => void handleRemove(m)}
+                    >
+                      <Icon name="close" size={14} />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
-        </>
+        </div>
       )}
-      {error && <div className="modal-error">{error}</div>}
     </Modal>
   );
 }

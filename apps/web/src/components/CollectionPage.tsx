@@ -30,11 +30,10 @@ export function CollectionPage() {
     <div className="home collection-page">
       <div className="home-heading">
         <div>
-          <span className="eyebrow">Collection</span>
           <h1>{collection.name}</h1>
           <p className="home-sub">
             {collection.description ||
-              `${count} document${count === 1 ? "" : "s"} in this collection.`}
+              `${count} page${count === 1 ? "" : "s"}`}
           </p>
         </div>
       </div>

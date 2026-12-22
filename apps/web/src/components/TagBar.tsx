@@ -9,16 +9,20 @@ export function TagBar({
   tags,
   canEdit,
   suggestions,
+  startAdding = false,
+  onAddingDone,
   onChange,
   onTagClick,
 }: {
   tags: string[];
   canEdit: boolean;
   suggestions: string[];
+  startAdding?: boolean;
+  onAddingDone?: () => void;
   onChange: (tags: string[]) => void;
   onTagClick: (tag: string) => void;
 }) {
-  const [adding, setAdding] = useState(false);
+  const [adding, setAdding] = useState(startAdding);
   const [value, setValue] = useState("");
 
   if (!canEdit && tags.length === 0) return null;
@@ -30,6 +34,7 @@ export function TagBar({
     }
     setValue("");
     setAdding(false);
+    onAddingDone?.();
   };
 
   return (

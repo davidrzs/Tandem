@@ -141,7 +141,7 @@ function optionChanges(before: readonly FieldOption[], after: readonly FieldOpti
 
 export const appRouter = t.router({
   workspaces: t.router({
-    mine: protectedProcedure.query(({ ctx }) => ctx.services.workspaces.listMine()),
+    mine: protectedProcedure.query(({ ctx }) => ctx.services.workspaces.listMineWithPermissions()),
     members: protectedProcedure
       .input(z.object({ workspaceId: uuid }))
       .query(({ ctx, input }) => ctx.services.workspaces.members(input.workspaceId)),

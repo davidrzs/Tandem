@@ -49,12 +49,37 @@ export const workspaceMembers = pgTable(
       .notNull()
       .references(() => workspaces.id, { onDelete: "cascade" }),
     userId: text("user_id").notNull(),
-    role: text("role").notNull().default("member"), // owner | admin | member
+    role: text("role").notNull().default("member"), // owner | admin | member | guest
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     unique("workspace_members_unique").on(t.workspaceId, t.userId),
     index("workspace_members_user_idx").on(t.userId),
+  ],
+);
+
+/** Personal 1-click access links for sharing a single project (collection).
+ * Each link backs a real Better Auth user account with explicit collection
+ * permissions and guest workspace membership (cannot see unshared projects).
+ * System-managed: app_user has no grant. */
+export const projectAccessLinks = pgTable(
+  "project_access_links",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    collectionId: uuid("collection_id")
+      .notNull()
+      .references(() => collections.id, { onDelete: "cascade" }),
+    workspaceId: uuid("workspace_id")
+      .notNull()
+      .references(() => workspaces.id, { onDelete: "cascade" }),
+    userId: text("user_id").notNull(),
+    token: text("token").notNull().unique(),
+    createdBy: text("created_by").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    unique("project_access_links_collection_user_unique").on(t.collectionId, t.userId),
+    index("project_access_links_collection_idx").on(t.collectionId),
   ],
 );
 

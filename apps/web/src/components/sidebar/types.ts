@@ -1,4 +1,5 @@
 export interface Workspace {
+  canCreateProject: boolean;
   id: string;
   name: string;
 }

@@ -2,7 +2,7 @@ import { useCallback, useLayoutEffect, useRef, useState } from "react";
 import type { Layout, LayoutChangedMeta, PanelImperativeHandle, PanelSize } from "react-resizable-panels";
 import { storageGet, storageSet } from "../../storage.js";
 
-export const SIDEBAR_WIDTH = { min: 200, max: 480, default: 248 } as const;
+export const SIDEBAR_WIDTH = { min: 200, max: 480, default: 288 } as const;
 /** Main-pane width at which the contents rail fits in the gutter: the old
  * 1400px viewport breakpoint minus the default sidebar. */
 const TOC_MIN_MAIN = 1152;

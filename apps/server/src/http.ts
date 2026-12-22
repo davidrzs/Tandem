@@ -27,6 +27,7 @@ import {
   oAuthProtectedResourceMetadata,
 } from "better-auth/plugins";
 import Fastify, { type FastifyReply, type FastifyRequest } from "fastify";
+import { registerProjectLinkRoutes } from "./project-links.js";
 import { createAuth } from "./auth.js";
 import { createMailerFromEnv, type Mailer } from "./mail.js";
 import { createCollabWriter, reshapeLiveDocs } from "./collab-writer.js";
@@ -214,6 +215,7 @@ export async function buildHttpServer(
     mcpGate: (userId) => mcpAccessError(db, userId),
   });
   await registerTransferRoutes(app, db, auth, hocuspocus);
+  await registerProjectLinkRoutes(app, db, auth, { secret, publicUrl: appUrl });
   await registerSetupRoutes(app, db, auth, { emailEnabled: !!mailer });
 
   // Realtime collaboration. Hocuspocus v4 returns a ClientConnection we pump
