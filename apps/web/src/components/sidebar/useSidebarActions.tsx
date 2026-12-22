@@ -1,3 +1,4 @@
+import { EditProjectDialog } from "../ProjectDetails.js";
 import type { ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { friendlyError } from "../../errors.js";
@@ -33,7 +34,7 @@ export interface SidebarActions {
   /** Doc moves toast with Undo; collection moves apply silently. */
   move(plan: MovePlan): Promise<void>;
   retryTree(collectionId: string): void;
-  renameCollection(c: Collection): void;
+  editProject(c: Collection): void;
   shareCollection(c: Collection): void;
   /** Downloads the zip; a dialog lists what the export left out, if anything. */
   exportCollection(c: Collection): Promise<void>;
@@ -74,7 +75,6 @@ export function useSidebarActions({
   const softDelete = trpc.documents.delete.useMutation();
   const restoreFromTrash = trpc.documents.restoreFromTrash.useMutation();
   const purge = trpc.documents.purge.useMutation();
-  const renameCollection = trpc.collections.update.useMutation();
   const deleteCollection = trpc.collections.delete.useMutation();
   const moveCollection = trpc.collections.move.useMutation();
   const templatize = trpc.templates.templatize.useMutation();
@@ -165,17 +165,8 @@ export function useSidebarActions({
 
     retryTree: (collectionId: string) => void utils.documents.tree.refetch({ collectionId }),
 
-    renameCollection: (c: Collection) =>
-      setDialog(
-        <PromptDialog
-          title="Rename collection"
-          label="Name"
-          submitLabel="Rename"
-          initialValue={c.name}
-          onClose={closeDialog}
-          onSubmit={(name) => void updateCollections(() => renameCollection.mutateAsync({ id: c.id, name }))}
-        />,
-      ),
+    editProject: (c: Collection) =>
+      setDialog(<EditProjectDialog project={c} onClose={closeDialog} />),
 
     shareCollection: (c: Collection) => onShareCollection(c.id),
 

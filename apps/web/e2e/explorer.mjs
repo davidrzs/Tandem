@@ -385,6 +385,41 @@ try {
   await collectionPage.getByRole("link", { name: "Elsewhere" }).waitFor({ timeout: 3000 });
   await collectionPage.getByRole("button", { name: "Details" }).click();
   assert((await pageFilter.inputValue()) === "", "another collection's page opens with an empty filter");
+  const details = collectionPage.locator(".project-details");
+  await details.locator("h1 button").click();
+  const nameField = details.getByLabel("Project name");
+  await nameField.fill("Discard me");
+  await nameField.press("Escape");
+  await details.getByRole("button", { name: other }).click();
+  await nameField.fill(other + " renamed");
+  await nameField.press("Enter");
+  await otherRow.getByText(other + " renamed").waitFor();
+  await details.hover();
+  await details.getByText("Add description").click();
+  const descField = details.getByLabel("Project description");
+  await descField.fill("Initial description");
+  await descField.blur();
+  await details.getByText("Initial description").waitFor();
+  await otherRow.hover();
+  await otherRow.getByTitle("More actions").click();
+  await page.getByRole("menuitem", { name: "Edit project" }).click();
+  const dialog = page.getByRole("dialog", { name: "Edit project" });
+  assert(await dialog.getByLabel("Description").inputValue() === "Initial description", "dialog has current description");
+  await dialog.getByLabel("Name").fill(other);
+  await dialog.getByLabel("Description").fill("Updated description");
+  await dialog.getByRole("button", { name: "Save" }).click();
+  await details.getByText("Updated description").waitFor();
+  await page.getByRole("link", { name: "Home", exact: true }).click();
+  await page.locator(".project-card-desc", { hasText: "Updated description" }).waitFor();
+  await openCollectionPage(otherRow);
+  await details.getByText("Updated description").click();
+  await descField.fill("");
+  await descField.press("Enter");
+  await details.getByText("Add description").waitFor();
+  await page.reload();
+  await details.getByText("Add description").waitFor();
+  await details.getByRole("button", { name: other, exact: true }).waitFor();
+
 
   if (errors.length) throw new Error(`page errors: ${errors.join(" | ")}`);
   console.log(

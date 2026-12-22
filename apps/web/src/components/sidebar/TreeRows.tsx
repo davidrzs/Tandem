@@ -94,7 +94,7 @@ function CollectionRow({ item, node }: RowProps<"collection">) {
                       icon: "page" as const,
                       onClick: () => void actions.newFromTemplate({ collectionId: c.id, workspaceId: c.workspaceId }),
                     },
-                    { label: "Rename", icon: "pen" as const, onClick: () => actions.renameCollection(c) },
+                    { label: "Edit project", icon: "pen" as const, onClick: () => actions.editProject(c) },
                     {
                       label: "Default template…",
                       icon: "page" as const,

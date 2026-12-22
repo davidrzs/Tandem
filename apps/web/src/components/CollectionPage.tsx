@@ -1,3 +1,4 @@
+import { ProjectField } from "./ProjectDetails.js";
 import { useParams } from "react-router-dom";
 import { useAppContext } from "../App.js";
 import { friendlyError } from "../errors.js";
@@ -28,12 +29,11 @@ export function CollectionPage() {
   const count = documentCount(nodes);
   return (
     <div className="home collection-page">
-      <div className="home-heading">
-        <div>
-          <h1>{collection.name}</h1>
+      <div className="home-heading" key={collection.id}>
+        <div className="project-details">
+          <h1><ProjectField project={collection} field="name" /></h1>
           <p className="home-sub">
-            {collection.description ||
-              `${count} page${count === 1 ? "" : "s"}`}
+            <ProjectField project={collection} field="description" fallback={`${count} page${count === 1 ? "" : "s"}`} />
           </p>
         </div>
       </div>

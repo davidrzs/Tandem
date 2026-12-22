@@ -7,6 +7,7 @@ export const collection = (id: string, position: number, writable = true): Colle
   name: id.toUpperCase(),
   workspaceId: "w",
   defaultRole: "editor",
+  description: null,
   writable,
   position,
 });

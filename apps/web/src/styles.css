@@ -2399,6 +2399,7 @@ button.doc-twist:hover .twist {
 }
 
 .field input,
+.field textarea,
 .field select,
 .grant-add select,
 .invite-row select,
@@ -5545,7 +5546,7 @@ textarea:focus-visible {
   display: flex;
   flex-direction: column;
   gap: 1px;
-  margin-bottom: 14px;
+  margin-bottom: 6px;
 }
 
 .outline-nav .nav-row.active {
@@ -6515,4 +6516,47 @@ body {
 .project-page-item .sub-page-time,
 .project-page-item .sub-page-icon {
   color: var(--ink-muted);
+}
+
+.project-details {
+  width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.project-field {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  text-align: left;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  cursor: text;
+}
+
+textarea.project-field {
+  width: 100%;
+  field-sizing: content;
+  resize: none;
+  outline-offset: 3px;
+}
+
+.add-description {
+  margin-left: 12px;
+  opacity: 0;
+}
+
+.project-details:hover .add-description,
+.project-field:focus-visible .add-description {
+  opacity: 1;
+}
+
+@media (hover: none) {
+  .add-description {
+    opacity: 1;
+  }
 }
