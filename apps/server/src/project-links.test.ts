@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createDatabase, migrateDatabase } from "@tandem/db";
-import { CollectionService, DocumentService } from "@tandem/core";
+import { CollectionService, DocumentService, GroupService } from "@tandem/core";
 import { buildHttpServer } from "./http.js";
 
 process.env.BETTER_AUTH_SECRET ??= "test-secret-value-at-least-16-chars-long";
@@ -81,6 +81,9 @@ test("1-click project link creates real account, isolates private projects via R
     assert.equal(sess.statusCode, 200);
     assert.equal(sess.json().user.name, "Prof. Müller");
     const guestId = sess.json().user.id as string;
+    const groups = new GroupService(db, { kind: "user", userId: ownerId });
+    const team = await groups.create(sharedCol.workspaceId, "Workspace team");
+    await assert.rejects(groups.addMember(team.id, guestId), /project guests cannot join groups/);
 
     // 6. CRITICAL RLS CHECK: guest ONLY sees the shared project, NOT Private Notes!
     const guestCollections = new CollectionService(db, { kind: "user", userId: guestId });

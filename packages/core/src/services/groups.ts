@@ -84,12 +84,13 @@ export class GroupService {
         .from(groups)
         .where(eq(groups.id, groupId));
       const [m] = await db
-        .select({ userId: workspaceMembers.userId })
+        .select({ role: workspaceMembers.role })
         .from(workspaceMembers)
         .where(
           and(eq(workspaceMembers.workspaceId, g!.ws), eq(workspaceMembers.userId, userId)),
         );
       if (!m) throw new InvalidInputError("that user is not a member of this workspace");
+      if (m.role === "guest") throw new InvalidInputError("project guests cannot join groups");
       await db.insert(groupMembers).values({ groupId, userId }).onConflictDoNothing();
     });
   }
