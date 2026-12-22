@@ -73,10 +73,10 @@ importers:
         version: 11.37.2(fastify@5.12.10)(typescript@5.9.3)
       better-auth:
         specifier: ~1.6.35
-        version: 1.6.35(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 1.6.35(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
       fastify:
         specifier: ^5.12.10
         version: 5.12.10
@@ -197,7 +197,7 @@ importers:
         version: 11.37.2(@tanstack/react-query@5.108.9(@types/react@18.3.33)(react@18.3.1))(@trpc/client@11.37.2(@trpc/server@11.37.2(fastify@5.12.10)(typescript@5.9.3))(typescript@5.9.3))(@trpc/server@11.37.2(fastify@5.12.10)(typescript@5.9.3))(react@18.3.1)(typescript@5.9.3)
       better-auth:
         specifier: ~1.6.35
-        version: 1.6.35(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+        version: 1.6.35(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
       katex:
         specifier: ^0.19.1
         version: 0.19.1
@@ -264,7 +264,7 @@ importers:
         version: link:../editor
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
       zod:
         specifier: ^4.6.7
         version: 4.6.7
@@ -279,11 +279,11 @@ importers:
   packages/db:
     dependencies:
       '@electric-sql/pglite':
-        specifier: ^0.5.17
-        version: 0.5.17
+        specifier: ^0.6.3
+        version: 0.6.3
       drizzle-orm:
         specifier: ^0.45.4
-        version: 0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
+        version: 0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
       postgres:
         specifier: ^3.4.11
         version: 3.4.11
@@ -509,8 +509,8 @@ packages:
   '@drizzle-team/brocli@0.10.2':
     resolution: {integrity: sha512-z33Il7l5dKjUgGULTqBsQBQwckHh5AbIuxhdsIxDDiZAzBOrZO6q9ogcWC65kU382AfynTfgNumVcNIjuIua6w==}
 
-  '@electric-sql/pglite@0.5.17':
-    resolution: {integrity: sha512-8SvKjiUjaU+0O0dbxjOfN+jXz14TEqDWbwDkYOW1aQ11y/ph2JvFVI27ABBo5nfw+ZfSqy4hKCNlbnbB1TDE+g==}
+  '@electric-sql/pglite@0.6.3':
+    resolution: {integrity: sha512-iTCYXXUbH81ZxLZ2A79/pOSpVfPlP2lzxmWSCKTfvI6C6MoXuouHPl/PJwSPbvdq9YzJX+Vqp0SmsmykrUAYOQ==}
 
   '@esbuild-kit/core-utils@3.3.2':
     resolution: {integrity: sha512-sPRAnw9CdSsRmEtnsl2WXWdyquogVpB3yZ3dgwJfe8zrOzTsV7cJvmwrKVa+0ma5BoiGJ+BoqkMvawbayKUsqQ==}
@@ -3357,12 +3357,12 @@ snapshots:
       nanostores: 1.5.5
       zod: 4.6.7
 
-  '@better-auth/drizzle-adapter@1.6.35(@better-auth/core@1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))':
+  '@better-auth/drizzle-adapter@1.6.35(@better-auth/core@1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))':
     dependencies:
       '@better-auth/core': 1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5)
       '@better-auth/utils': 0.4.2
     optionalDependencies:
-      drizzle-orm: 0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
+      drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
 
   '@better-auth/kysely-adapter@1.6.35(@better-auth/core@1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)(kysely@0.29.10)':
     dependencies:
@@ -3447,7 +3447,7 @@ snapshots:
 
   '@drizzle-team/brocli@0.10.2': {}
 
-  '@electric-sql/pglite@0.5.17': {}
+  '@electric-sql/pglite@0.6.3': {}
 
   '@esbuild-kit/core-utils@3.3.2':
     dependencies:
@@ -4641,10 +4641,10 @@ snapshots:
 
   balanced-match@4.0.4: {}
 
-  better-auth@1.6.35(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
+  better-auth@1.6.35(drizzle-kit@0.31.11)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))(react-dom@18.3.1(react@18.3.1))(react@18.3.1):
     dependencies:
       '@better-auth/core': 1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5)
-      '@better-auth/drizzle-adapter': 1.6.35(@better-auth/core@1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))
+      '@better-auth/drizzle-adapter': 1.6.35(@better-auth/core@1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)(drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11))
       '@better-auth/kysely-adapter': 1.6.35(@better-auth/core@1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)(kysely@0.29.10)
       '@better-auth/memory-adapter': 1.6.35(@better-auth/core@1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)
       '@better-auth/mongo-adapter': 1.6.35(@better-auth/core@1.6.35(@better-auth/utils@0.4.2)(@better-fetch/fetch@1.3.1)(better-call@1.4.0(zod@4.6.7))(jose@6.3.1)(kysely@0.29.10)(nanostores@1.5.5))(@better-auth/utils@0.4.2)
@@ -4662,7 +4662,7 @@ snapshots:
       zod: 4.6.7
     optionalDependencies:
       drizzle-kit: 0.31.11
-      drizzle-orm: 0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
+      drizzle-orm: 0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11)
       react: 18.3.1
       react-dom: 18.3.1(react@18.3.1)
     transitivePeerDependencies:
@@ -4769,9 +4769,9 @@ snapshots:
       esbuild: 0.25.12
       tsx: 4.23.15
 
-  drizzle-orm@0.45.4(@electric-sql/pglite@0.5.17)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11):
+  drizzle-orm@0.45.4(@electric-sql/pglite@0.6.3)(gel@2.2.0)(kysely@0.29.10)(postgres@3.4.11):
     optionalDependencies:
-      '@electric-sql/pglite': 0.5.17
+      '@electric-sql/pglite': 0.6.3
       gel: 2.2.0
       kysely: 0.29.10
       postgres: 3.4.11
