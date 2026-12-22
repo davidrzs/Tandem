@@ -9,7 +9,8 @@ const errors = [];
 page.on("pageerror", (error) => errors.push(String(error)));
 
 async function paste(data) {
-  await page.locator(".doc-body").click();
+  // Preserve the caret set by Control+End and Enter across pastes.
+  await page.locator(".doc-body").focus();
   await page.evaluate((clipboard) => {
     const transfer = new DataTransfer();
     for (const [type, value] of Object.entries(clipboard)) {

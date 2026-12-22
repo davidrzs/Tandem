@@ -5215,6 +5215,10 @@ select.code-lang:hover {
     flex: 0 0 0px !important;
   }
 
+  #main-pane {
+    flex: 1 1 0px !important;
+  }
+
   .sidebar-resizer {
     display: none;
   }

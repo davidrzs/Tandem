@@ -16,8 +16,8 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.5.17",
     "drizzle-orm": "^0.45.4",
-    "postgres": "^3.4.5",
-    "tsx": "^4.23.15"
+    "postgres": "^3.4.11",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "drizzle-kit": "^0.31.11"

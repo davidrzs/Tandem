@@ -98,7 +98,7 @@ test("1-click project link creates real account, isolates private projects via R
       const workspace = mine.json().result.data.find((ws: { id: string }) => ws.id === sharedCol.workspaceId);
       assert.equal(workspace.canCreateProject, allowed);
     }
-    for (const path of ["workspaces.members", "groups.list"]) {
+    for (const path of ["workspaces.members", "groups.list", "settings.audit"]) {
       const result = await app.inject({
         method: "GET",
         url: "/trpc/" + path + "?input=" + encodeURIComponent(JSON.stringify({ workspaceId: sharedCol.workspaceId })),

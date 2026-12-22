@@ -176,11 +176,12 @@ export class SettingsService {
     const me = this.userId();
     const [member] = await this.system((db) =>
       db
-        .select({ id: workspaceMembers.id })
+        .select({ role: workspaceMembers.role })
         .from(workspaceMembers)
         .where(and(eq(workspaceMembers.workspaceId, workspaceId), eq(workspaceMembers.userId, me))),
     );
     if (!member) throw new ForbiddenError("not a member of this workspace");
+    if (member.role === "guest") return [];
     const rows = await runAsActor(this.db, this.actor, (db) =>
       db
         .select({ entry: auditLog, readableId: documents.id, documentTitle: documents.title })

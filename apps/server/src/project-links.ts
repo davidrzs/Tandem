@@ -413,12 +413,14 @@ export async function registerProjectLinkRoutes(
           userId: projectAccessLinks.userId,
           email: userTable.email,
           banned: userTable.banned,
+          accountRole: userTable.role,
+          workspaceId: projectAccessLinks.workspaceId,
         })
         .from(projectAccessLinks)
         .innerJoin(userTable, eq(userTable.id, projectAccessLinks.userId))
         .where(eq(projectAccessLinks.token, token));
 
-      if (!link || link.banned) {
+      if (!link || link.banned || link.accountRole !== "user") {
         return reply.code(404).send("This invite link is no longer valid.");
       }
 
@@ -440,7 +442,8 @@ export async function registerProjectLinkRoutes(
         .where(and(eq(collectionPermissions.principalType, "user"),
           eq(collectionPermissions.principalId, link.userId),
           ne(collectionPermissions.collectionId, link.collectionId))).limit(1);
-      if (!grant || memberships.length !== 1 || memberships[0]?.role !== "guest" || otherGrants.length) {
+      if (!grant || memberships.length !== 1 || memberships[0]?.role !== "guest" ||
+        memberships[0].workspaceId !== link.workspaceId || otherGrants.length) {
         return reply.code(404).send("This invite link is no longer valid.");
       }
 

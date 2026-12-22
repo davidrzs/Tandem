@@ -117,7 +117,7 @@ test("document inputs are bounded (shared limits with MCP)", async () => {
     );
     await assert.rejects(
       () => caller.documents.move({ id, parentDocumentId: null, position: Number.POSITIVE_INFINITY }),
-      /finite|not_finite/i,
+      /received Infinity/i,
     );
   } finally {
     await db.$dispose();
