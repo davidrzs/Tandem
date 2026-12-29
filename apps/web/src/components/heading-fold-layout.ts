@@ -44,6 +44,29 @@ export function headingKeys(headings: { level: number; text: string }[]): string
     const base = `${h.level}:${h.text}`;
     const n = seen.get(base) ?? 0;
     seen.set(base, n + 1);
-    return n === 0 ? base : `${base}#${n}`;
+    return hashKey(n === 0 ? base : `${base}#${n}`);
   });
+}
+
+/** A stored key: 14 hex digits. */
+export const HASHED_KEY = /^[0-9a-f]{14}$/;
+
+/**
+ * cyrb53, a fast 53-bit string hash, as 14 hex digits. Fold state lives in
+ * localStorage, which outlasts the session; hashing keeps heading text out of
+ * it. Not a security boundary (short headings can be guessed), just no
+ * document content lying around in plain text.
+ */
+export function hashKey(s: string): string {
+  let h1 = 0xdeadbeef;
+  let h2 = 0x41c6ce57;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 2654435761);
+    h2 = Math.imul(h2 ^ c, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  const n = 4294967296 * (2097151 & h2) + (h1 >>> 0);
+  return n.toString(16).padStart(14, "0");
 }

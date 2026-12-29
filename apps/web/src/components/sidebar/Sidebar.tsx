@@ -7,6 +7,7 @@ import { authorColor, authorKey } from "../colors.js";
 import { Icon } from "../Icon.js";
 import { PromptDialog } from "../Modal.js";
 import { forgetUserDocs } from "../../offline-store.js";
+import { forgetHeadingFolds } from "../heading-fold.js";
 import { FavoritesSection, InboxNavRow, WorkspaceSwitcher, type WorkspaceMenuEntry } from "./NavRows.js";
 import { SidebarTree } from "./SidebarTree.js";
 import type { Collection, Workspace } from "./types.js";
@@ -217,7 +218,10 @@ export function Sidebar({
               // then drop this user's offline document copies.
               void authClient
                 .signOut()
-                .then(() => forgetUserDocs(uid))
+                .then(() => {
+                  forgetHeadingFolds();
+                  return forgetUserDocs(uid);
+                })
                 .then(() => window.location.assign("/"))
             }
           >

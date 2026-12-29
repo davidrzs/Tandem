@@ -86,8 +86,23 @@ try {
   await page.click(".toc-entry:has-text('Next Steps')");
   await expectVisible("Write the paper.", true);
 
+  // Fold state keeps no heading text in storage, and sign-out drops it.
+  const stored = () =>
+    page.evaluate(() =>
+      Object.keys(localStorage)
+        .filter((k) => k.startsWith("tandem.headingFolds:"))
+        .map((k) => localStorage.getItem(k))
+        .join(""),
+    );
+  const before = await stored();
+  if (!before || before === "[]") throw new Error("expected stored fold state");
+  if (/Research|29\.12/.test(before)) throw new Error(`heading text leaked into storage: ${before}`);
+  await page.getByRole("button", { name: "Sign out" }).click();
+  await page.waitForSelector(".auth-card");
+  if (await stored()) throw new Error("sign-out should drop fold state");
+
   if (errors.length) throw new Error(`page errors: ${errors.join(" | ")}`);
-  console.log("HEADING FOLD PASS — folds sections and subsections, persists, unfolds from the rail");
+  console.log("HEADING FOLD PASS — folds sections and subsections, persists hashed, unfolds from the rail, sign-out forgets");
 } finally {
   await browser.close();
 }

@@ -27,3 +27,17 @@ export function storageRemove(key: string): void {
     // Best effort.
   }
 }
+
+/** Removes every key starting with `prefix`. */
+export function storageRemovePrefix(prefix: string): void {
+  try {
+    const doomed: string[] = [];
+    for (let i = 0; i < localStorage.length; i++) {
+      const key = localStorage.key(i);
+      if (key?.startsWith(prefix)) doomed.push(key);
+    }
+    for (const key of doomed) localStorage.removeItem(key);
+  } catch {
+    // Best effort.
+  }
+}
