@@ -1884,6 +1884,73 @@ button.doc-twist:hover .twist {
   margin: 1.3em 0 0.25em;
 }
 
+/* ---------- collapsible headings (heading-fold.ts) ---------- */
+
+.ProseMirror > :is(h1, h2, h3, h4, h5, h6) {
+  position: relative;
+}
+
+/* The chevron sits in the left margin, centred on the heading's first line.
+   It shows on hover, and stays while the section is folded. */
+.heading-fold {
+  position: absolute;
+  top: 0;
+  left: -28px;
+  width: 22px;
+  height: 1.3em;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-s);
+  background: none;
+  color: var(--ink-3);
+  font-size: inherit;
+  line-height: inherit;
+  cursor: pointer;
+  opacity: 0;
+  user-select: none;
+  transition: opacity var(--dur-fast) var(--ease);
+}
+
+.heading-fold svg {
+  transform: rotate(90deg);
+  transition: transform var(--dur-fast) var(--ease);
+}
+
+.heading-fold.collapsed svg {
+  transform: none;
+}
+
+.ProseMirror > :hover > .heading-fold,
+.heading-fold.collapsed,
+.heading-fold:focus-visible {
+  opacity: 1;
+}
+
+.heading-fold:hover {
+  background: var(--hover);
+  color: var(--ink);
+}
+
+@media (hover: none) {
+  .heading-fold {
+    opacity: 0.6;
+  }
+}
+
+.ProseMirror > .fold-collapsed::after {
+  content: "…";
+  margin-left: 0.35em;
+  color: var(--ink-3);
+  font-weight: 400;
+}
+
+.ProseMirror > .fold-hidden {
+  display: none !important;
+}
+
 .ProseMirror a {
   color: var(--accent-ink);
   text-decoration-color: var(--accent-line);
