@@ -2,9 +2,9 @@ import { Extension } from "@tiptap/core";
 import type { Node as PMNode } from "@tiptap/pm/model";
 import { AllSelection, Plugin, PluginKey, TextSelection, type EditorState } from "@tiptap/pm/state";
 import { Decoration, DecorationSet, type EditorView } from "@tiptap/pm/view";
-import { storageGet, storageSet } from "../storage.js";
+import { storageGet, storageRemovePrefix, storageSet } from "../storage.js";
 import { findPluginKey, type FindState } from "./find.js";
-import { foldLayout, headingKeys } from "./heading-fold-layout.js";
+import { foldLayout, HASHED_KEY, headingKeys } from "./heading-fold-layout.js";
 
 /**
  * Collapsible headings. A chevron in the left margin of every top-level
@@ -12,7 +12,8 @@ import { foldLayout, headingKeys } from "./heading-fold-layout.js";
  * or a higher level (so folding an H2 hides its H3s too). Folding is reader
  * state, like a toggle's open/closed: decorations only, never a document
  * change, so it creates no edit, no blame, and nothing for collaborators.
- * Folds persist per document in localStorage, keyed by heading text.
+ * Folds persist per document in localStorage, keyed by a hash of the heading
+ * text, and are dropped on sign-out.
  */
 
 interface FoldState {
@@ -25,6 +26,11 @@ type FoldMeta = { toggle: number } | { reveal: number };
 export const headingFoldKey = new PluginKey<FoldState>("headingFold");
 
 const STORAGE_PREFIX = "tandem.headingFolds";
+
+/** Drops every document's fold state (sign-out, shared browsers). */
+export function forgetHeadingFolds(): void {
+  storageRemovePrefix(`${STORAGE_PREFIX}:`);
+}
 /** Bounds what a document can leave behind in localStorage. */
 const MAX_STORED = 200;
 
@@ -232,7 +238,11 @@ export function createHeadingFold(docId: string) {
   const load = (): ReadonlySet<string> => {
     try {
       const raw: unknown = JSON.parse(storageGet(storageKey) ?? "[]");
-      return new Set(Array.isArray(raw) ? raw.filter((k): k is string => typeof k === "string") : []);
+      const all = Array.isArray(raw) ? raw.filter((k): k is string => typeof k === "string") : [];
+      // Earlier builds stored plain heading text: drop it from storage.
+      const keys = all.filter((k) => HASHED_KEY.test(k));
+      if (keys.length !== all.length) storageSet(storageKey, JSON.stringify(keys));
+      return new Set(keys);
     } catch {
       return new Set();
     }

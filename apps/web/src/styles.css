@@ -1953,6 +1953,29 @@ button.doc-twist:hover .twist {
   display: none !important;
 }
 
+/* Narrow screens have a 20px side margin: keep the chevron inside it. */
+@media (max-width: 700px) {
+  .heading-fold {
+    left: -20px;
+    width: 18px;
+  }
+}
+
+/* Paper gets the whole document, folded or not. */
+@media print {
+  .heading-fold {
+    display: none !important;
+  }
+
+  .ProseMirror > .fold-collapsed::after {
+    content: none;
+  }
+
+  .ProseMirror > .fold-hidden {
+    display: revert !important;
+  }
+}
+
 .ProseMirror a {
   color: var(--accent-ink);
   text-decoration-color: var(--accent-line);

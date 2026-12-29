@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { foldLayout, headingKeys } from "./heading-fold-layout.js";
+import { foldLayout, HASHED_KEY, hashKey, headingKeys } from "./heading-fold-layout.js";
 
 const H = (n: number) => n;
 const P = null;
@@ -34,12 +34,19 @@ test("a folded heading inside a fold is hidden, not listed as collapsed", () => 
 });
 
 test("repeated headings get distinct keys", () => {
-  assert.deepEqual(
-    headingKeys([
-      { level: 3, text: "Notes" },
-      { level: 2, text: "Notes" },
-      { level: 3, text: "Notes" },
-    ]),
-    ["3:Notes", "2:Notes", "3:Notes#1"],
-  );
+  const keys = headingKeys([
+    { level: 3, text: "Notes" },
+    { level: 2, text: "Notes" },
+    { level: 3, text: "Notes" },
+  ]);
+  assert.equal(new Set(keys).size, 3);
+  assert.deepEqual(keys, [hashKey("3:Notes"), hashKey("2:Notes"), hashKey("3:Notes#1")]);
+});
+
+test("keys are hashes, never the heading text", () => {
+  const [key] = headingKeys([{ level: 2, text: "Salary negotiation" }]);
+  assert.match(key!, HASHED_KEY);
+  assert.ok(!key!.includes("Salary"));
+  assert.equal(hashKey("2:a"), hashKey("2:a"));
+  assert.notEqual(hashKey("2:a"), hashKey("2:b"));
 });
