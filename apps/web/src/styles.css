@@ -1805,38 +1805,40 @@ button.doc-twist:hover .twist {
   position: relative;
 }
 
-/* The "+" on an empty line, out in the left margin. */
+/* The "+" on an empty line, out in the left margin. A quiet glyph in the
+   same gutter slot and style as the heading fold chevron. */
 .block-inserter {
   position: absolute;
-  left: -40px;
+  left: -28px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 26px;
-  height: 26px;
-  margin-top: -13px;
-  border: 1px solid var(--line-strong);
-  border-radius: 50%;
-  background: var(--surface);
+  width: 22px;
+  height: 22px;
+  margin-top: -11px;
+  padding: 0;
+  border: none;
+  border-radius: var(--radius-s);
+  background: none;
   color: var(--ink-3);
+  opacity: 0.7;
   cursor: pointer;
   animation: inserter-in var(--dur-base) var(--ease);
   transition:
     color var(--dur-fast) var(--ease),
-    border-color var(--dur-fast) var(--ease),
-    transform var(--dur-fast) var(--ease);
+    background var(--dur-fast) var(--ease),
+    opacity var(--dur-fast) var(--ease);
 }
 
 .block-inserter:hover {
   color: var(--ink);
-  border-color: var(--ink-3);
-  transform: rotate(90deg);
+  background: var(--hover);
+  opacity: 1;
 }
 
 @keyframes inserter-in {
   from {
     opacity: 0;
-    transform: scale(0.8);
   }
 }
 

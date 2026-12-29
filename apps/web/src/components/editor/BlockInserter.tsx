@@ -49,7 +49,7 @@ export function BlockInserter({ editor, frame }: { editor: Editor; frame: RefObj
       onMouseDown={(e) => e.preventDefault()}
       onClick={() => editor.chain().focus().insertContent("/").run()}
     >
-      <Icon name="plus" size={16} />
+      <Icon name="plus" size={14} />
     </button>
   );
 }
