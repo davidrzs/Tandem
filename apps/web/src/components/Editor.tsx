@@ -3,9 +3,10 @@ import { BubbleMenu, EditorContent, useEditor, useEditorState } from "@tiptap/re
 import type { EditorView } from "@tiptap/pm/view";
 import { Selection } from "@tiptap/pm/state";
 import type { Editor as TiptapEditor } from "@tiptap/react";
-import { type ReactNode, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { type ReactNode, useCallback, useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { Link as RouterLink, useNavigate, useSearchParams } from "react-router-dom";
 import { authClient } from "../auth-client.js";
+import { storageGet, storageRemove, storageSet } from "../storage.js";
 import { trpc } from "../trpc.js";
 import { Breadcrumbs } from "./Breadcrumbs.js";
 import { RowMenu } from "./Modal.js";
@@ -386,6 +387,16 @@ export function Editor({
   }, [liveTitle, collectionId, docId, utils, tree.data]);
   const [showType, setShowType] = useState(false);
   const [showOutline, setShowOutline] = useState(false);
+  // Full width is the reader's choice per document, kept on this device: a
+  // log with tables wants the room, prose reads better in the column.
+  const fullWidthKey = `tandem.fullWidth:${docId}`;
+  const [, rerender] = useReducer((n: number) => n + 1, 0);
+  const fullWidth = storageGet(fullWidthKey) === "1";
+  const toggleFullWidth = () => {
+    if (fullWidth) storageRemove(fullWidthKey);
+    else storageSet(fullWidthKey, "1");
+    rerender();
+  };
   const [propertiesOpen, setPropertiesOpen] = useState(false);
   const myRole = members.data?.find((m) => m.userId === uid)?.role;
   const canDefine = myRole === "owner" || myRole === "admin";
@@ -457,6 +468,7 @@ export function Editor({
             title="Document actions"
             items={[
               { label: showOutline ? "Hide outline" : "Show outline", icon: "page", onClick: () => setShowOutline(!showOutline) },
+              { label: fullWidth ? "Standard width" : "Full width", icon: "width", onClick: toggleFullWidth },
               ...(canEdit ? [{ label: "Page type", icon: "page" as const, onClick: () => setShowType(!showType) }] : []),
               {
                 label: "Find in page",
@@ -662,7 +674,13 @@ export function Editor({
         </BubbleMenu>
       )}
       {showOutline && <TocRail editor={editor} hidden={rail !== null || previewId !== null} />}
-      <div className="editor">
+      <div
+        className={
+          "editor" +
+          (fullWidth ? " full-width" : "") +
+          (showOutline && rail === null && previewId === null ? " with-toc" : "")
+        }
+      >
       {notice}
       {findOpen && editor && (
         <FindBar
