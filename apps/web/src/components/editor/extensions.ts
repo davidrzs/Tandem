@@ -7,6 +7,7 @@ import type * as Y from "yjs";
 import { createBlameExtension } from "../blame.js";
 import { createCommentsExtension, type CommentAnchor } from "../comments.js";
 import { Find } from "../find.js";
+import { createHeadingFold } from "../heading-fold.js";
 import { ClientLiveSection } from "../live-section-node.js";
 import { MarkdownPaste } from "../markdown-paste.js";
 import { createMentionHighlight } from "../mention-highlight.js";
@@ -43,6 +44,7 @@ export function buildExtensions({
     }),
     MarkdownPaste,
     Find,
+    createHeadingFold(docId),
     TaskListInputRule,
     Collaboration.configure({ document: ydoc, field: "default" }),
     CollaborationCursor.configure({ provider, user: me }),

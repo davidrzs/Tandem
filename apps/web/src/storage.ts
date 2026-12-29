@@ -19,3 +19,11 @@ export function storageSet(key: string, value: string): void {
     // Best effort.
   }
 }
+
+export function storageRemove(key: string): void {
+  try {
+    localStorage.removeItem(key);
+  } catch {
+    // Best effort.
+  }
+}

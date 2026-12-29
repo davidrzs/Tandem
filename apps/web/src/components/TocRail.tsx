@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/react";
 import { useEffect, useState } from "react";
+import { revealPos } from "./heading-fold.js";
 
 interface Heading {
   level: number;
@@ -59,6 +60,8 @@ export function TocRail({ editor, hidden }: { editor: Editor | null; hidden: boo
       const els = editor.view.dom.querySelectorAll("h1, h2, h3, h4");
       let cur = -1;
       els.forEach((el, i) => {
+        // Headings inside a folded section have no box to measure.
+        if (el.getClientRects().length === 0) return;
         if (el.getBoundingClientRect().top <= 62) cur = i;
       });
       setActive(cur);
@@ -71,6 +74,13 @@ export function TocRail({ editor, hidden }: { editor: Editor | null; hidden: boo
   if (hidden || !editor || headings.length < 2) return null;
 
   const scrollTo = (i: number) => {
+    // Unfold the section hiding the heading first, if any.
+    let n = 0;
+    editor.state.doc.descendants((node, pos) => {
+      if (n > i) return false;
+      if (node.type.name !== "heading") return;
+      if (n++ === i) revealPos(editor.view, pos);
+    });
     const els = editor.view.dom.querySelectorAll("h1, h2, h3, h4");
     els[i]?.scrollIntoView({ behavior: "smooth", block: "start" });
   };
